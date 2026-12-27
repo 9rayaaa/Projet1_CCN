@@ -1,0 +1,1014 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{mathpazo}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.6cm,bottom=2.5cm,left=2.3cm,right=2.3cm,headheight=23pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows, arrows.meta, shapes.geometric}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{RGB}{11,37,69}
+\definecolor{brandblue}{RGB}{20,85,217}
+\definecolor{ruleslate}{RGB}{100,116,139}
+\definecolor{slategrey}{RGB}{71,85,105}
+\definecolor{headergrey}{RGB}{51,65,85}
+\definecolor{softgrey}{RGB}{248,250,252}
+\definecolor{softline}{RGB}{203,213,225}
+\definecolor{wash}{RGB}{239,246,255}
+\definecolor{validgreen}{RGB}{37,98,70}
+\definecolor{validamber}{RGB}{122,88,32}
+\definecolor{validblue}{RGB}{52,76,110}
+\definecolor{notred}{RGB}{185,28,28}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\linespread{1.05}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.6em,labelsep=0.85em,itemsep=0.3em,topsep=0.15em,parsep=0pt,label={\raisebox{0.18em}{\color{headergrey}\rule{0.42em}{0.42em}}}}
+\setlist[enumerate]{leftmargin=1.8em,labelsep=0.7em,itemsep=0.3em,topsep=0.15em,parsep=0pt}
+
+\hypersetup{
+  pdftitle={SecureDocs — Audit offensif et sécurisation d'une application de gestion de documents confidentiels},
+  pdfauthor={Abdellatif Machnaoui et Belagraa Zakariyae},
+  pdfsubject={Projet de module Sécurité des applications — ENSET Mohammedia},
+  pdfkeywords={SecureDocs, sécurité applicative, audit, OWASP, Burp Suite, SQL injection, IDOR, XSS, ASVS}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\normalfont\small\scshape\color{headergrey}SecureDocs — Audit offensif et sécurisation}
+\fancyhead[R]{\normalfont\small\scshape\color{headergrey}Projet 1 \textbar\ Sécurité des applications}
+\fancyfoot[C]{\normalfont\small\color{headergrey}\rule[-0.25em]{1.1cm}{0.35pt}\hspace{0.75em}\thepage\hspace{0.75em}\rule[-0.25em]{1.1cm}{0.35pt}}
+\renewcommand{\headrulewidth}{0.4pt}
+\makeatletter
+\renewcommand{\headrule}{%
+  \ifdim\headrulewidth>\z@
+    {\color{black!55}\hrule height 0.4pt width \headwidth}\vspace{1.4pt}%
+    {\color{black!20}\hrule height 0.2pt width \headwidth}%
+  \fi}
+\makeatother
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\normalfont\small\color{headergrey}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\titleformat{\chapter}[display]
+  {\raggedright\normalfont}
+  {\color{headergrey}\fontsize{11}{13}\selectfont\scshape\chaptertitlename\ \thechapter}
+  {8pt}
+  {\color{ink}\fontsize{24}{30}\selectfont\bfseries}
+\titlespacing*{\chapter}{0pt}{0pt}{8pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{ink}}
+  {\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.25em}{0.45em}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{ink}}
+  {\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{0.95em}{0.3em}
+
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\theHsection}{\thesection}
+\renewcommand{\theHsubsection}{\theHsection.\arabic{subsection}}
+
+\titlecontents{section}[0pt]
+  {\addvspace{0.18em}\normalfont\bfseries\normalsize}
+  {\thecontentslabel\quad}
+  {}
+  {\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[1.4em]
+  {\addvspace{0pt}\normalfont\fontsize{8.6}{10.2}\selectfont}
+  {\thecontentslabel\quad}
+  {}
+  {\titlerule*[0.6pc]{.}\contentspage}
+
+%% ---------------------------------------------------------------
+%% COMPOSANTS RÉUTILISABLES
+%% ---------------------------------------------------------------
+\newcommand{\statusbadge}[2]{%
+\tcbox[on line,boxsep=0pt,left=4pt,right=4pt,top=1.2pt,bottom=1.2pt,colback=#2!10,colframe=#2!35,boxrule=0.4pt,arc=1.5pt,fontupper=\sffamily\scriptsize\bfseries\color{#2}]{#1}}
+
+\newcommand{\sevCritique}{\statusbadge{Critique}{notred}}
+\newcommand{\sevElevee}{\statusbadge{Élevée}{validamber}}
+\newcommand{\statutNonCorrige}{\statusbadge{Non corrigé}{notred}}
+\newcommand{\statutPropose}{\statusbadge{Correction proposée}{validblue}}
+\newcommand{\statutARealiser}{\statusbadge{À réaliser}{validamber}}
+
+\newtcolorbox{keybox}[1][]{
+  enhanced,
+  colback=softgrey,
+  colframe=black!55,
+  boxrule=0pt,
+  leftrule=2.2pt,
+  arc=0pt,
+  outer arc=0pt,
+  left=12pt,right=12pt,top=8pt,bottom=8pt,
+  before skip=10pt,after skip=10pt,
+  fonttitle=\normalfont\bfseries\small\color{ink},
+  coltitle=ink,
+  colbacktitle=softgrey,
+  #1
+}
+
+\newtcolorbox{vulncard}[2][]{%
+  enhanced,breakable,colback=white,colframe=softline,boxrule=0.5pt,leftrule=2.4pt,arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=8pt,before skip=10pt,after skip=10pt,
+  title={#2},fonttitle=\normalfont\bfseries\color{ink},coltitle=ink,colbacktitle=softgrey,#1}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  rulecolor=\color{softline},
+  backgroundcolor=\color{softgrey},
+  keywordstyle=\color{brandblue}\bfseries,
+  commentstyle=\color{slategrey}\itshape,
+  stringstyle=\color{validgreen},
+  showstringspaces=false,
+  columns=fullflexible,
+  keepspaces=true,
+  numbers=none,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=8pt,
+  belowskip=8pt
+}
+
+\newcommand{\frontmatterentry}[2]{%
+\clearpage
+\phantomsection
+\section*{#1}
+\addcontentsline{toc}{section}{#2}
+\markboth{#2}{#2}}
+
+\begin{document}
+
+%% ---------------------------------------------------------------
+%% PAGE DE GARDE
+%% ---------------------------------------------------------------
+\begin{titlepage}
+\hypersetup{pageanchor=false}
+\thispagestyle{empty}
+\centering
+
+\begin{minipage}[c]{0.52\textwidth}
+  \raggedright
+  \includegraphics[width=0.86\textwidth]{assets/enset-logo.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.42\textwidth}
+  \raggedleft
+  {\sffamily\bfseries\footnotesize\color{ink} UNIVERSITÉ HASSAN II DE CASABLANCA}\\[3pt]
+  {\sffamily\footnotesize\color{slategrey} École Normale Supérieure de l'Enseignement Technique}\\[3pt]
+  {\sffamily\footnotesize\color{slategrey} ENSET Mohammedia}\\[8pt]
+  {\sffamily\scriptsize\bfseries\color{brandblue} MODULE SÉCURITÉ DES APPLICATIONS}
+\end{minipage}
+
+\vspace{0.35cm}
+{\color{ruleslate}\rule{\textwidth}{0.8pt}}
+
+\vspace{0.7cm}
+{\sffamily\bfseries\small\color{ink}\textls[140]{PROJET DE MODULE N° 1}}\\[4pt]
+{\sffamily\small\color{slategrey}\textls[100]{AUDIT OFFENSIF ET SÉCURISATION D'UNE APPLICATION WEB ET DE SES API REST}}
+
+\vfill
+
+{\sffamily\small\color{slategrey}\textls[180]{RAPPORT D'AUDIT DE SÉCURITÉ}}
+
+\vspace{0.55cm}
+{\fontsize{36}{42}\selectfont\bfseries\color{ink}
+SecureDocs\par}
+
+\vspace{0.35cm}
+{\large\itshape\color{ink} Gestion de documents confidentiels\\[2pt] Application Spring Boot, JWT et PostgreSQL\par}
+
+\vspace{0.55cm}
+{\color{ruleslate}\rule{3.2cm}{0.5pt}}
+\vspace{0.3cm}
+
+{\sffamily\small\color{slategrey} Version auditée : v1.0 — version pédagogique volontairement vulnérable}
+
+\vfill
+
+{\sffamily\footnotesize\color{slategrey}\textls[180]{PRÉSENTÉ PAR}}\\[4pt]
+{\large\bfseries\color{ink} MACHNAOUI Abdellatif \quad\textbar\quad BELAGRAA Zakariyae}
+
+\vspace{0.55cm}
+{\sffamily\footnotesize\color{slategrey}\textls[180]{ANNÉE UNIVERSITAIRE}}\\[3pt]
+{\sffamily\color{ink} 2026--2027}
+
+\vspace{0.6cm}
+{\color{ruleslate}\rule{\textwidth}{0.8pt}}
+
+\vspace{0.3cm}
+{\sffamily\footnotesize\color{slategrey}\textls[180]{DÉCEMBRE 2026}}
+
+\end{titlepage}
+
+\clearpage
+\pagenumbering{roman}
+\setcounter{page}{1}
+\thispagestyle{plain}
+
+\section*{Résumé exécutif}
+\addcontentsline{toc}{section}{Résumé exécutif}
+
+\textbf{SecureDocs} est une application web simple de gestion de documents confidentiels développée en Java avec Spring Boot, Spring Security, JWT, PostgreSQL et une interface HTML/CSS/JavaScript. Elle expose une API REST documentée par OpenAPI et se déploie localement avec Docker Compose. Chaque document appartient à un utilisateur ; deux rôles sont définis, \texttt{USER} et \texttt{ADMIN}, et l'administration peut lister les comptes.
+
+Conformément au sujet du projet, la version initiale a été \textbf{développée intentionnellement sans les protections avancées} afin de servir de support à l'audit offensif. Les tests ont été réalisés exclusivement sur l'environnement local du groupe, avec des données fictives, à l'aide de Burp Suite Community et de sqlmap. Cinq vulnérabilités ont été confirmées : un défaut de contrôle d'accès au niveau des objets (IDOR/BOLA) sur les documents, une escalade verticale vers les fonctions d'administration, une affectation massive (\emph{mass assignment}) permettant de s'inscrire avec le rôle \texttt{ADMIN}, une injection SQL dans la recherche de documents et une XSS stockée dans l'interface.
+
+\begin{table}[H]
+\centering\small\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.75cm}>{\raggedright\arraybackslash}p{4.15cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{1.65cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Vulnérabilité confirmée} & \textbf{Point d'entrée} & \textbf{Gravité} & \textbf{Preuve} \\
+\midrule
+VULN-01 & IDOR / BOLA sur les documents & \texttt{GET /api/documents/\{id\}} & \sevElevee & Captures 3, 4 \\
+VULN-02 & Escalade verticale vers l'administration & \texttt{GET /api/admin/users} & \sevElevee & Capture 5 \\
+VULN-03 & Mass assignment du rôle \texttt{ADMIN} & \texttt{POST /api/auth/register} & \sevCritique & Capture 6 \\
+VULN-04 & Injection SQL dans la recherche & \texttt{GET /api/documents/search?q=} & \sevCritique & Capture 7 \\
+VULN-05 & XSS stockée dans les documents & Interface « Documents » & \sevElevee & Capture 8 \\
+\bottomrule
+\end{tabularx}
+\caption{Synthèse des cinq vulnérabilités confirmées lors de l'audit.}
+\label{tab:synthese}
+\end{table}
+
+La chaîne d'exploitation la plus directe combine VULN-03 et VULN-02 : un visiteur non authentifié peut créer un compte administrateur, puis accéder aux fonctions d'administration. VULN-01 permet à tout utilisateur authentifié de lire les documents des autres comptes, y compris ceux de l'administrateur. VULN-04 permet d'extraire des données arbitraires de la base PostgreSQL et VULN-05 d'exécuter du JavaScript dans le navigateur des victimes.
+
+\textbf{Aucune correction n'est encore appliquée dans cette version.} Ce rapport constitue la phase d'audit : il documente les vulnérabilités, leurs preuves, leurs impacts, les corrections proposées et la procédure de validation à exécuter après sécurisation. Les analyses ZAP, Semgrep et Schemathesis prévues par le sujet n'ont pas été réalisées dans ce premier périmètre ; les tests se limitent aux cinq scénarios retenus.
+
+
+\clearpage
+\thispagestyle{fancy}
+\phantomsection
+\markboth{Table des matières}{Table des matières}
+\section*{Table des matières}
+\vspace{0.35em}
+{\color{softline}\rule{\textwidth}{0.5pt}}
+\vspace{0.2em}
+\makeatletter
+\@starttoc{toc}
+\makeatother
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+%% ---------------------------------------------------------------
+\section{Contexte et objectifs}
+
+\subsection{Contexte du projet}
+
+Le module \emph{Sécurité des applications} demande de développer une application web simple exposant une API REST, puis d'en réaliser l'audit offensif et la sécurisation. Le domaine retenu est la \textbf{gestion de documents confidentiels} : chaque utilisateur crée, consulte, modifie et supprime ses propres documents, tandis qu'un administrateur dispose de permissions supplémentaires, notamment la liste des comptes.
+
+L'application, nommée \textbf{SecureDocs}, est volontairement compacte : Spring Boot pour l'API, Spring Security et JWT pour l'authentification, PostgreSQL pour le stockage, Swagger/OpenAPI pour la documentation et une interface HTML/CSS/JavaScript minimale. Le déploiement local repose sur Docker Compose.
+
+\subsection{Objectifs}
+
+\begin{itemize}
+  \item Développer une application fonctionnelle couvrant l'inscription, la connexion, les rôles \texttt{USER} et \texttt{ADMIN}, le CRUD de documents et la liste des utilisateurs par l'administrateur.
+  \item Identifier les actifs sensibles, les surfaces d'attaque et les menaces prioritaires.
+  \item Confirmer par des tests manuels et automatisés les vulnérabilités présentes dans la version initiale.
+  \item Documenter chaque vulnérabilité avec une preuve technique, un impact et une gravité.
+  \item Proposer les corrections et la procédure permettant de vérifier leur efficacité.
+\end{itemize}
+
+\subsection{Périmètre et éthique}
+
+Les tests ont été menés uniquement contre l'application locale du groupe, dans un environnement de laboratoire. Les comptes et les documents utilisés sont fictifs. Aucun système tiers n'a été ciblé. Les captures présentées dans ce rapport proviennent de cet environnement ; l'application y est jointe depuis la machine d'audit à l'adresse \texttt{http://10.0.2.2:8081}.
+
+Cette première version est \textbf{intentionnellement vulnérable} : elle constitue la base de l'audit et de la démonstration. Les corrections décrites dans ce rapport ne sont pas encore implémentées.
+
+\subsection{Démarche}
+
+\begin{enumerate}
+  \item \textbf{Modélisation des menaces} : identification des actifs, des flux, des frontières de confiance et des scénarios prioritaires.
+  \item \textbf{Audit manuel avec Burp Suite} : interception et rejeu des requêtes d'authentification, de gestion des documents et d'administration.
+  \item \textbf{Confirmation automatisée} : utilisation de sqlmap pour qualifier l'injection SQL de la recherche.
+  \item \textbf{Qualification et remédiation} : gravité, impact, correction proposée et test de validation attendu.
+\end{enumerate}
+
+\subsection{Livrables}
+
+Le dépôt Git du projet contient le code source de l'application, le \texttt{docker-compose.yml}, le README d'installation et de démarrage, les captures d'écran d'audit, ce rapport et la présentation Slidev de soutenance.
+
+%% ---------------------------------------------------------------
+\section{Application SecureDocs}
+
+\subsection{Architecture}
+
+SecureDocs est déployée localement avec deux conteneurs : l'application Spring Boot et la base PostgreSQL. Le navigateur (éventuellement derrière Burp Suite) communique avec l'API en HTTP sur le port 8081. L'application authentifie les requêtes grâce au filtre JWT de Spring Security, expose trois contrôleurs REST, puis accède aux entités via Spring Data JPA et Hibernate.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  x=1cm, y=1cm, font=\sffamily\scriptsize,
+  box/.style={draw=softline, rounded corners=3pt, fill=white, align=center, inner sep=4pt, font=\sffamily\scriptsize},
+  keybox/.style={draw=brandblue!55, rounded corners=3pt, fill=wash, align=center, inner sep=4pt, font=\sffamily\scriptsize},
+  appbox/.style={draw=brandblue!65, rounded corners=5pt, fill=softgrey, align=center, inner sep=6pt},
+  arr/.style={-{Stealth[length=2mm]}, draw=brandblue, line width=0.8pt},
+  lbl/.style={font=\sffamily\scriptsize, text=slategrey},
+  zone/.style={font=\sffamily\scriptsize\bfseries, text=slategrey}
+]
+  % ---- Poste d'audit ----
+  \node[zone] at (-6.3,2.9) {POSTE D'AUDIT (KALI)};
+  \node[box, text width=2.7cm] (browser) at (-6.3,1.55) {\textbf{Navigateur}\\Interface HTML/CSS/JS};
+  \node[box, fill=wash, draw=brandblue!45, text width=2.7cm] (burp) at (-6.3,-0.1) {\textbf{Burp Suite}\\Proxy HTTP · Repeater\\sqlmap};
+
+  % ---- Frontière HTTP ----
+  \draw[dashed, color=ruleslate!70] (-4.4,-2.6) -- (-4.4,3.3);
+  \node[zone, anchor=south] at (-4.4,3.3) {FRONTIÈRE HTTP};
+
+  % ---- Application ----
+  \node[appbox, minimum width=7.8cm, minimum height=5.0cm] (app) at (0.35,0.35) {};
+  \node[anchor=north, font=\sffamily\bfseries\small, text=ink] at (0.35,2.78) {Application SecureDocs — Spring Boot 3.4};
+  \node[anchor=north, font=\sffamily\scriptsize, text=slategrey] at (0.35,2.48) {Conteneur app · port 8080 publié sur 8081 · Docker Compose};
+
+  \node[keybox, text width=6.9cm] (sec) at (0.35,1.65) {\textbf{Spring Security · JwtAuthFilter}\\Authentification par jeton Bearer JWT};
+
+  \node[box, text width=2.0cm] (auth) at (-2.1,0.25) {\textbf{Auth}\\{\ttfamily\scriptsize /api/auth}\\register · login};
+  \node[box, text width=2.0cm] (doc) at (0.35,0.25) {\textbf{Document}\\{\ttfamily\scriptsize /api/documents}\\CRUD · recherche};
+  \node[box, text width=2.0cm] (admin) at (2.8,0.25) {\textbf{Admin}\\{\ttfamily\scriptsize /api/admin}\\users};
+
+  \node[box, text width=6.9cm] (repo) at (0.35,-1.25) {\textbf{Repositories Spring Data JPA · Hibernate}\\Accès aux entités User et Document};
+
+  % ---- Base de données ----
+  \draw[dashed, color=ruleslate!70] (4.55,-2.6) -- (4.55,3.3);
+  \node[zone, anchor=south] at (4.55,3.3) {FRONTIÈRE DONNÉES};
+
+  \node[cylinder, draw=brandblue!65, fill=white, aspect=0.16, minimum width=2.6cm, minimum height=3.3cm, align=center, inner sep=5pt, font=\sffamily\scriptsize] (db) at (6.4,0.25) {\textbf{PostgreSQL 16}\\Conteneur db\\[2pt]users\\documents};
+
+  % ---- Flux ----
+  \draw[arr] (browser.east) -- (-3.55,1.55);
+  \draw[arr] (burp.east) -- (-3.55,-0.1);
+  \node[font=\sffamily\scriptsize\bfseries, text=brandblue] at (-4.1,2.25) {HTTP :8081};
+  \node[font=\sffamily\scriptsize, text=slategrey] at (-4.1,-0.65) {JSON · JWT};
+
+  \foreach \x/\n in {-2.1/auth, 0.35/doc, 2.8/admin} {
+    \draw[arr] (\x,1.3) -- (\n.north);
+    \draw[arr, draw=slategrey] (\n.south) -- (\x,-0.85);
+  }
+
+  \draw[arr] (4.25,0.25) -- (5.08,0.25);
+  \node[font=\sffamily\scriptsize\bfseries, text=brandblue] at (4.68,0.55) {JDBC};
+\end{tikzpicture}
+\caption{Architecture logique de SecureDocs et frontières de confiance.}
+\label{fig:architecture}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Couche} & \textbf{Implémentation} \\
+\midrule
+Interface & Page unique HTML/CSS/JavaScript servie par Spring Boot ; formulaires de connexion, d'inscription et de gestion des documents ; jeton JWT conservé côté navigateur. \\
+API REST & Spring Boot 3.4.1 (Java 21), Spring Web ; contrôleurs \texttt{AuthController}, \texttt{DocumentController}, \texttt{AdminController}. \\
+Sécurité & Spring Security, session stateless, filtre \texttt{JwtAuthFilter}, jeton signé HMAC-SHA256 généré par \texttt{JwtService}. \\
+Données & Spring Data JPA / Hibernate, PostgreSQL 16 ; entités \texttt{User} et \texttt{Document}. \\
+Documentation & springdoc-openapi ; Swagger UI sur \texttt{/swagger-ui.html}, schéma JSON sur \texttt{/v3/api-docs}. \\
+Déploiement & Docker Compose : service \texttt{db} (PostgreSQL 16) et service \texttt{app} (image Maven/JRE 21). \\
+Données de démonstration & \texttt{DataSeeder} crée trois comptes et quatre documents fictifs au premier démarrage. \\
+\bottomrule
+\end{tabularx}
+\caption{Stack technique et responsabilités.}
+\end{table}
+
+\subsection{Fonctionnalités et rôles}
+
+L'API expose les points d'entrée suivants. Les accès indiqués correspondent au comportement \emph{attendu} ; l'audit montre que certaines restrictions ne sont pas appliquées.
+
+\begin{table}[H]
+\centering\small\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Méthode} & \textbf{Endpoint} & \textbf{Accès attendu} & \textbf{Description} \\
+\midrule
+POST & \texttt{/api/auth/register} & Public & Inscription, renvoie un jeton et le profil créé. \\
+POST & \texttt{/api/auth/login} & Public & Authentification, renvoie un jeton et le profil. \\
+GET & \texttt{/api/documents} & Authentifié & Liste des documents accessibles. \\
+GET & \texttt{/api/documents/\{id\}} & Propriétaire ou admin & Consultation d'un document. \\
+POST & \texttt{/api/documents} & Authentifié & Création d'un document rattaché à l'utilisateur courant. \\
+PUT & \texttt{/api/documents/\{id\}} & Propriétaire ou admin & Modification du titre et du contenu. \\
+DELETE & \texttt{/api/documents/\{id\}} & Propriétaire ou admin & Suppression du document. \\
+GET & \texttt{/api/documents/search?q=...} & Authentifié & Recherche sur le titre et le contenu. \\
+GET & \texttt{/api/admin/users} & ADMIN & Liste de tous les comptes. \\
+GET & \texttt{/api/admin/users/\{id\}} & ADMIN & Consultation d'un compte. \\
+DELETE & \texttt{/api/admin/users/\{id\}} & ADMIN & Suppression d'un compte. \\
+\bottomrule
+\end{tabularx}
+\caption{Endpoints REST de SecureDocs et permissions attendues.}
+\end{table}
+
+\begin{table}[H]
+\centering\small\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Identifiant} & \textbf{Mot de passe} & \textbf{Rôle} & \textbf{Email fictif} \\
+\midrule
+\texttt{alice} & \texttt{Password123!} & USER & \texttt{alice@example.test} \\
+\texttt{bob} & \texttt{Password123!} & USER & \texttt{bob@example.test} \\
+\texttt{admin} & \texttt{Admin123!} & ADMIN & \texttt{admin@example.test} \\
+\bottomrule
+\end{tabularx}
+\caption{Comptes de démonstration créés par le seeder.}
+\end{table}
+
+\subsection{Modèle de données}
+
+Le modèle est volontairement simple. L'entité \texttt{User} porte l'identifiant, le nom d'utilisateur unique, le mot de passe, l'email, le rôle (\texttt{USER} ou \texttt{ADMIN}) et la date de création. L'entité \texttt{Document} porte l'identifiant, le titre, le contenu, une référence \texttt{owner\_id} vers \texttt{User}, ainsi que les dates de création et de mise à jour. La relation est de type plusieurs documents pour un utilisateur. L'appartenance d'un document à son propriétaire est donc disponible dans le modèle, ce qui rend d'autant plus significative l'absence de vérification lors de l'accès par identifiant.
+
+\subsection{Déploiement local}
+
+Le démarrage s'effectue depuis le dossier du projet :
+
+\begin{lstlisting}[language=bash]
+docker compose up --build -d
+\end{lstlisting}
+
+L'interface est publiée sur \texttt{http://localhost:8081}. Swagger UI est accessible sur \texttt{/swagger-ui.html} et le schéma OpenAPI sur \texttt{/v3/api-docs}. La base est initialisée par Hibernate (\texttt{ddl-auto: update}) puis peuplée par \texttt{DataSeeder} si la table \texttt{users} est vide. La réinitialisation complète s'obtient avec \texttt{docker compose down -v} suivi d'un nouveau démarrage.
+
+%% ---------------------------------------------------------------
+\section{Modélisation des menaces}
+
+\subsection{Actifs sensibles}
+
+\begin{table}[H]
+\centering\small\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\toprule
+\textbf{Actif} & \textbf{Sensibilité} & \textbf{Localisation} \\
+\midrule
+Documents confidentiels & Atteinte à la confidentialité et à l'intégrité des données métier & Table \texttt{documents} \\
+Comptes et rôles & Usurpation d'identité, élévation de privilèges & Table \texttt{users} \\
+Jetons JWT & Vol de session, rejeu, accès non autorisé & Réponses d'authentification, navigateur \\
+Fonctions d'administration & Gestion des comptes, visibilité globale & \texttt{/api/admin/**} \\
+Code et configuration & Compréhension des contrôles et des faiblesses & Dépôt Git, conteneurs \\
+\bottomrule
+\end{tabularx}
+\caption{Actifs sensibles identifiés.}
+\end{table}
+
+\subsection{Surfaces d'attaque}
+
+\begin{table}[H]
+\centering\small\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Surface} & \textbf{Risque principal} \\
+\midrule
+\texttt{/api/auth/register} & Création de compte avec des propriétés non prévues, dont le rôle. \\
+\texttt{/api/auth/login} & Obtention d'un jeton pour un compte existant. \\
+\texttt{/api/documents/**} & Accès, modification ou suppression de documents d'autres utilisateurs par manipulation de l'identifiant. \\
+\texttt{/api/documents/search} & Injection dans la requête de recherche à partir du paramètre \texttt{q}. \\
+\texttt{/api/admin/**} & Accès aux fonctions d'administration par un compte non administrateur. \\
+Interface web & Rendu non encodé du titre et du contenu des documents. \\
+\bottomrule
+\end{tabularx}
+\caption{Surfaces d'attaque retenues pour l'audit.}
+\end{table}
+
+\subsection{Flux et frontières de confiance}
+
+Trois zones sont distinguées (figure~\ref{fig:architecture}) : le poste d'audit et le navigateur, l'application Spring Boot, et la base PostgreSQL. La première frontière est la requête HTTP transportant le jeton JWT ; la seconde est l'accès JDBC à la base. Les données entrantes (corps JSON, paramètres d'URL, contenu des documents) traversent la frontière HTTP et doivent être validées et autorisées côté serveur. Les données affichées dans l'interface traversent la frontière inverse et doivent être encodées avant rendu.
+
+\subsection{Matrice STRIDE}
+
+\begin{table}[H]
+\centering\scriptsize\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.15cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{1.4cm}@{}}
+\toprule
+\textbf{Catégorie} & \textbf{Menace identifiée} & \textbf{Composant concerné} & \textbf{Priorité} \\
+\midrule
+Spoofing & Accès à l'administration avec un compte non administrateur ; création d'un compte avec un rôle non autorisé & Sécurité, inscription, admin & Élevée \\
+Tampering & Modification ou suppression du document d'un autre utilisateur ; altération de la base via injection SQL & Documents, recherche & Critique \\
+Repudiation & Absence de journal d'audit des actions sensibles & Application & Moyenne \\
+Information disclosure & Lecture de documents d'autres comptes ; extraction de données par injection SQL ; exécution de script dans le navigateur d'un autre utilisateur & Documents, recherche, interface & Élevée \\
+Denial of service & Requêtes SQL coûteuses déclenchées via le paramètre de recherche & Recherche & Moyenne \\
+Elevation of privilege & Auto-attribution du rôle \texttt{ADMIN} ; accès aux endpoints d'administration sans contrôle de rôle & Inscription, administration & Critique \\
+\bottomrule
+\end{tabularx}
+\caption{Matrice STRIDE appliquée à SecureDocs.}
+\end{table}
+
+\subsection{Scénarios de sécurité prioritaires}
+
+\begin{table}[H]
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.25cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{1.6cm}@{}}
+\toprule
+\textbf{Scénario} & \textbf{Objectif de l'attaquant} & \textbf{Vulnérabilité visée} & \textbf{Gravité} \\
+\midrule
+S1 & Alice (USER) consulte les documents de Bob puis ceux de l'administrateur en changeant l'identifiant dans l'URL. & VULN-01 & Élevée \\
+S2 & Alice (USER) appelle un endpoint d'administration et obtient la liste des comptes. & VULN-02 & Élevée \\
+S3 & Un visiteur crée un compte en imposant le rôle \texttt{ADMIN} dans le corps de la requête. & VULN-03 & Critique \\
+S4 & Alice injecte une condition SQL dans le paramètre de recherche et extrait les données de la base. & VULN-04 & Critique \\
+S5 & Alice enregistre un document dont le titre contient un script ; le script s'exécute chez tout utilisateur qui ouvre la liste. & VULN-05 & Élevée \\
+\bottomrule
+\end{tabularx}
+\caption{Cinq scénarios d'attaque prioritaires, testés dans la partie~\ref{sec:audit}.}
+\end{table}
+
+%% ---------------------------------------------------------------
+\section{Méthodologie d'audit}
+
+\subsection{Environnement de test}
+
+\begin{table}[H]
+\centering\small\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Élément} & \textbf{Description} \\
+\midrule
+Machine d'audit & Kali Linux ; navigateur et outils d'interception. \\
+Cible & SecureDocs locale, \texttt{http://10.0.2.2:8081} vue depuis Kali (hôte Docker). \\
+Application & Version v1.0 intentionnellement vulnérable, données fictives du seeder. \\
+Comptes & \texttt{alice} et \texttt{bob} (USER), \texttt{admin} (ADMIN). \\
+Outils & Burp Suite Community Edition 2026.3.2 (proxy, HTTP history, Repeater), sqlmap, navigateur. \\
+Traçabilité & Captures d'écran horodatées des requêtes, réponses et sorties d'outils (captures 1 à 8). \\
+\bottomrule
+\end{tabularx}
+\caption{Environnement et outillage de l'audit.}
+\end{table}
+
+\subsection{Déroulement}
+
+L'audit a suivi une approche boîte grise : le code source et le schéma des endpoints étaient connus, mais chaque vulnérabilité a été confirmée par une requête réelle sur l'application en fonctionnement.
+
+\begin{enumerate}
+  \item \textbf{Prise de connaissance} : lecture de l'architecture, des contrôleurs, des règles de sécurité et du modèle de données.
+  \item \textbf{Authentification} : connexion avec \texttt{alice}, interception de la requête de login et récupération du jeton JWT.
+  \item \textbf{Contrôle d'accès} : rejeu des requêtes avec le jeton d'Alice sur les documents des autres comptes et sur les endpoints d'administration ; test d'inscription avec un rôle imposé.
+  \item \textbf{Injection} : envoi de charges SQL dans le paramètre \texttt{q} de la recherche, puis confirmation avec sqlmap.
+  \item \textbf{XSS} : création d'un document dont le titre contient un script, puis ouverture de la liste des documents dans le navigateur.
+  \item \textbf{Qualification} : consignation de la preuve, de l'impact, de la gravité et de la correction proposée.
+\end{enumerate}
+
+\subsection{Limites de cette phase}
+
+\begin{itemize}
+  \item Cinq vulnérabilités ont été retenues et confirmées ; l'audit ne prétend pas couvrir l'ensemble des risques de l'application.
+  \item Les analyses ZAP, Semgrep et Schemathesis prévues par le sujet n'ont pas été exécutées dans cette phase.
+  \item Aucune correction n'est encore implémentée : les colonnes « après correction » décrivent le résultat attendu et non un résultat mesuré.
+  \item La gravité est exprimée de manière qualitative (Critique, Élevée) sans calcul CVSS détaillé.
+  \item Les tests ont été réalisés en HTTP local, sans TLS, ce qui n'est pas représentatif d'un déploiement de production.
+\end{itemize}
+
+%% ---------------------------------------------------------------
+\section{Résultats de l'audit}
+\label{sec:audit}
+
+\subsection{Mise en place et authentification}
+
+La capture~\ref{fig:capture1} montre l'interface de connexion de SecureDocs et la fenêtre Burp Suite utilisée pour intercepter le trafic. La capture~\ref{fig:capture2} montre la requête \texttt{POST /api/auth/login} avec les identifiants d'Alice et la réponse HTTP 200 contenant le jeton JWT et le profil utilisateur. Ce jeton est ensuite utilisé dans l'en-tête \texttt{Authorization: Bearer ...} de toutes les requêtes authentifiées.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{assets/1.png}
+\caption{Interface de connexion SecureDocs et poste d'interception Burp Suite.}
+\label{fig:capture1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{assets/2.png}
+\caption{Requête et réponse d'authentification d'Alice : émission du jeton JWT.}
+\label{fig:capture2}
+\end{figure}
+
+\subsection{VULN-01 — IDOR / BOLA sur les documents}
+
+\begin{vulncard}{VULN-01 — Contrôle d'accès au niveau des objets insuffisant}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X@{}}
+\textbf{Catégorie OWASP} & API1:2023 — Broken Object Level Authorization ; A01 — Broken Access Control \\
+\textbf{Endpoint} & \texttt{GET /api/documents/\{id\}}, \texttt{PUT /api/documents/\{id\}}, \texttt{DELETE /api/documents/\{id\}} \\
+\textbf{Gravité} & \sevElevee \\
+\textbf{Statut} & \statutNonCorrige \\
+\end{tabularx}
+\end{vulncard}
+
+\paragraph{Description.} Les endpoints de gestion d'un document chargent l'entité uniquement par son identifiant (\texttt{findById}) sans vérifier que l'utilisateur authentifié en est le propriétaire (ou qu'il possède le rôle \texttt{ADMIN}). Tout utilisateur disposant d'un jeton valide peut donc lire, modifier ou supprimer le document de n'importe quel autre utilisateur en changeant l'identifiant dans l'URL. Il s'agit d'une escalade horizontale de privilèges de type IDOR/BOLA.
+
+\paragraph{Scénario de reproduction.}
+\begin{enumerate}
+  \item Se connecter avec le compte \texttt{alice} et récupérer le jeton JWT (capture~\ref{fig:capture2}).
+  \item Envoyer \texttt{GET /api/documents/3} avec l'en-tête \texttt{Authorization: Bearer <jeton d'Alice>}. Le document 3 appartient à \texttt{bob}.
+  \item Envoyer \texttt{GET /api/documents/4} avec le même jeton. Le document 4 appartient à \texttt{admin}.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{assets/3.png}
+\caption{IDOR : Alice accède au document 3 de Bob (HTTP 200).}
+\label{fig:capture3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{assets/4.png}
+\caption{IDOR : Alice accède au document 4 de l'administrateur (HTTP 200).}
+\label{fig:capture4}
+\end{figure}
+
+\paragraph{Preuves.} Les captures~\ref{fig:capture3} et~\ref{fig:capture4} montrent les réponses HTTP 200 contenant respectivement le document de Bob et celui de l'administrateur, alors que la requête est émise avec le jeton d'Alice. L'analyse du code confirme que les opérations de modification et de suppression ne comportent pas davantage de contrôle de propriétaire.
+
+\paragraph{Impact.} Confidentialité : tout utilisateur authentifié peut lire l'intégralité des documents de tous les comptes. Intégrité : il peut également modifier ou supprimer ces documents. L'impact est d'autant plus élevé que les documents sont par nature confidentiels et que le document de l'administrateur est accessible de la même manière.
+
+\paragraph{Correction proposée.} Vérifier systématiquement la propriété de l'objet avant toute opération, au niveau de la couche service, à partir de l'identité authentifiée et non d'un paramètre fourni par le client. Restreindre la requête au propriétaire (par exemple \texttt{findByIdAndOwnerUsername}) et renvoyer une réponse 404 ou 403 pour un document non détenu. Réserver au rôle \texttt{ADMIN} l'accès aux documents des autres comptes, si cette fonctionnalité est souhaitée.
+
+\paragraph{Résultat attendu après correction.} Alice obtient HTTP 403 ou 404 pour les documents 3 et 4 ; elle obtient HTTP 200 pour ses propres documents. Un administrateur autorisé conserve l'accès prévu. \statutARealiser
+
+\subsection{VULN-02 — Escalade verticale vers l'administration}
+
+\begin{vulncard}{VULN-02 — Absence de contrôle de rôle sur les endpoints d'administration}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X@{}}
+\textbf{Catégorie OWASP} & API5:2023 — Broken Function Level Authorization ; A01 — Broken Access Control \\
+\textbf{Endpoint} & \texttt{/api/admin/users}, \texttt{/api/admin/users/\{id\}} \\
+\textbf{Gravité} & \sevElevee \\
+\textbf{Statut} & \statutNonCorrige \\
+\end{tabularx}
+\end{vulncard}
+
+\paragraph{Description.} Les endpoints d'administration sont accessibles à tout utilisateur authentifié. La configuration de sécurité exige seulement d'être authentifié sur \texttt{/api/admin/**} et les contrôleurs ne vérifient pas le rôle. Un compte \texttt{USER} peut donc lister les comptes, consulter un compte ou le supprimer, ce qui constitue une escalade verticale de privilèges.
+
+\paragraph{Scénario de reproduction.}
+\begin{enumerate}
+  \item Avec le jeton d'Alice (\texttt{USER}), envoyer \texttt{GET /api/admin/users}.
+  \item Observer la réponse HTTP 200 et la liste complète des comptes.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{assets/5.png}
+\caption{Escalade verticale : Alice (USER) obtient la liste des comptes via \texttt{/api/admin/users}.}
+\label{fig:capture5}
+\end{figure}
+
+\paragraph{Impact.} Divulgation de l'ensemble des comptes et de leurs informations ; atteinte à la séparation des rôles. Les opérations de suppression de comptes exposées sous le même préfixe sont également joignables par un utilisateur non administrateur.
+
+\paragraph{Correction proposée.} Exiger explicitement le rôle \texttt{ADMIN} au niveau de la chaîne de filtres et des contrôleurs : \texttt{.requestMatchers("/api/admin/**").hasRole("ADMIN")} et \texttt{@PreAuthorize("hasRole('ADMIN')")}. Adopter une politique de refus par défaut pour les nouvelles routes.
+
+\paragraph{Résultat attendu après correction.} Alice reçoit HTTP 403 sur \texttt{/api/admin/users} ; le compte \texttt{admin} reçoit HTTP 200. \statutARealiser
+
+\subsection{VULN-03 — Mass assignment du rôle ADMIN à l'inscription}
+
+\begin{vulncard}{VULN-03 — Attribution non contrôlée du rôle lors de l'inscription}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X@{}}
+\textbf{Catégorie OWASP} & API6:2023 — Mass Assignment ; A01 — Broken Access Control \\
+\textbf{Endpoint} & \texttt{POST /api/auth/register} \\
+\textbf{Gravité} & \sevCritique \\
+\textbf{Statut} & \statutNonCorrige \\
+\end{tabularx}
+\end{vulncard}
+
+\paragraph{Description.} Le corps de la requête d'inscription accepte un champ \texttt{role}. Le contrôleur d'inscription lit ce champ et l'applique au compte créé s'il est renseigné, au lieu d'imposer systématiquement le rôle \texttt{USER}. Un visiteur non authentifié peut donc se créer un compte administrateur en ajoutant \texttt{"role":"ADMIN"} à sa requête.
+
+\paragraph{Scénario de reproduction.}
+\begin{enumerate}
+  \item Envoyer la requête suivante, sans jeton : \texttt{POST /api/auth/register} avec le corps \texttt{\{"username":"eve","password":"x","email":"e@e.test","role":"ADMIN"\}}.
+  \item Observer la réponse HTTP 201 et le compte créé avec le rôle \texttt{ADMIN}.
+  \item Le jeton renvoyé permet d'accéder aux endpoints d'administration.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{assets/6.png}
+\caption{Mass assignment : le compte \texttt{eve} est créé avec le rôle \texttt{ADMIN} (HTTP 201).}
+\label{fig:capture6}
+\end{figure}
+
+\paragraph{Impact.} Contournement complet du modèle de rôles : un attaquant non authentifié obtient les privilèges d'administration, ce qui combine cette vulnérabilité avec VULN-02. La gravité est critique car l'exploitation ne demande aucun privilège préalable.
+
+\paragraph{Correction proposée.} Utiliser un DTO d'inscription ne contenant que les champs autorisés (nom d'utilisateur, email, mot de passe) et fixer le rôle côté serveur à \texttt{Role.USER}. Ne jamais lier directement le corps de la requête à une entité ou à un champ de privilège. Ajouter une validation des entrées et un test d'intégration vérifiant qu'un rôle fourni est ignoré ou rejeté.
+
+\paragraph{Résultat attendu après correction.} La même requête crée un compte avec le rôle \texttt{USER} (ou renvoie HTTP 400 si le champ est refusé). Aucun compte administrateur ne peut être créé par l'endpoint public. \statutARealiser
+
+\subsection{VULN-04 — Injection SQL dans la recherche}
+
+\begin{vulncard}{VULN-04 — Injection SQL dans le paramètre de recherche}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X@{}}
+\textbf{Catégorie OWASP} & A03 — Injection ; API8:2023 — Security Misconfiguration (gestion des entrées) \\
+\textbf{Endpoint} & \texttt{GET /api/documents/search?q=...} \\
+\textbf{Gravité} & \sevCritique \\
+\textbf{Statut} & \statutNonCorrige \\
+\end{tabularx}
+\end{vulncard}
+
+\paragraph{Description.} La recherche est implémentée par une requête SQL native construite par concaténation de chaînes : la valeur du paramètre \texttt{q} est insérée directement dans la clause \texttt{LIKE}. Une valeur spécialement forgée modifie donc la structure de la requête. L'analyse statique du code montre la construction suivante :
+
+\begin{lstlisting}[language=Java]
+String sql = "SELECT * FROM documents WHERE title LIKE '%" + q
+           + "%' OR content LIKE '%" + q + "%'";
+return entityManager.createNativeQuery(sql, Document.class).getResultList();
+\end{lstlisting}
+
+\paragraph{Scénario de reproduction.} Avec un jeton valide (Alice), le paramètre \texttt{q} est soumis à sqlmap. L'outil détecte un paramètre dynamique et qualifie la base comme PostgreSQL. Il identifie quatre techniques d'injection : booléenne à l'aveugle, basée sur les erreurs, requêtes empilées et temporelle (\texttt{PG\_SLEEP}). La sortie indique 34 requêtes HTTP et un point d'injection confirmé sur le paramètre GET \texttt{q}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{assets/7.png}
+\caption{Confirmation de l'injection SQL par sqlmap : paramètre \texttt{q}, SGBD PostgreSQL.}
+\label{fig:capture7}
+\end{figure}
+
+\paragraph{Impact.} Un utilisateur authentifié peut manipuler la requête pour lire des données arbitraires (documents d'autres utilisateurs, comptes, etc.), provoquer des erreurs détaillées, exécuter des requêtes empilées et induire un déni de service via des fonctions temporelles. L'impact sur la confidentialité et l'intégrité de la base est critique.
+
+\paragraph{Correction proposée.} Remplacer la concaténation par une requête paramétrée, de préférence via Spring Data JPA ou une requête native avec paramètre nommé :
+
+\begin{lstlisting}[language=Java]
+@Query(value = "SELECT * FROM documents WHERE title ILIKE CONCAT('%', :q, '%') "
+             + "OR content ILIKE CONCAT('%', :q, '%')", nativeQuery = true)
+List<Document> search(@Param("q") String q);
+\end{lstlisting}
+
+Compléter par une validation positive du paramètre (longueur, caractères autorisés) et par un compte de base de données à privilèges minimaux.
+
+\paragraph{Résultat attendu après correction.} La charge \texttt{' OR '1'='1} est traitée comme une chaîne littérale et ne retourne pas tous les documents ; sqlmap ne détecte plus de point d'injection. \statutARealiser
+
+\subsection{VULN-05 — XSS stockée dans l'interface}
+
+\begin{vulncard}{VULN-05 — Cross-Site Scripting stocké via les documents}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X@{}}
+\textbf{Catégorie OWASP} & A03 — Injection (Cross-Site Scripting) \\
+\textbf{Endpoint} & \texttt{POST /api/documents} puis affichage de la liste \\
+\textbf{Gravité} & \sevElevee \\
+\textbf{Statut} & \statutNonCorrige \\
+\end{tabularx}
+\end{vulncard}
+
+\paragraph{Description.} Le titre et le contenu des documents sont enregistrés tels quels, puis insérés dans le DOM de l'interface via \texttt{innerHTML} sans encodage. Un document dont le titre contient du HTML ou du JavaScript s'exécute donc dans le navigateur de tout utilisateur qui affiche la liste des documents. La charge est persistante : elle est stockée en base et rejouée à chaque affichage.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{assets/8.png}
+\caption{XSS stockée : exécution de \texttt{alert(document.domain)} lors de l'affichage de la liste.}
+\label{fig:capture8}
+\end{figure}
+
+\paragraph{Scénario de reproduction.}
+\begin{enumerate}
+  \item Créer un document dont le titre est \texttt{\textless img src=x onerror=alert(document.domain)\textgreater}.
+  \item Ouvrir ou recharger la liste des documents dans l'interface.
+  \item Le navigateur exécute le gestionnaire \texttt{onerror} et affiche la boîte de dialogue contenant le domaine de l'application.
+\end{enumerate}
+
+
+\paragraph{Impact.} Exécution de script arbitraire dans l'origine de l'application, dans le navigateur des victimes (utilisateurs et administrateur). Un attaquant peut lire les données accessibles à la victime, agir en son nom via l'API et dérober sa session. La vulnérabilité étant stockée, elle affecte tous les utilisateurs qui consultent le document piégé.
+
+\paragraph{Correction proposée.} Encoder les sorties selon le contexte : construire le DOM avec \texttt{textContent} pour le titre et le contenu, ou échapper les caractères HTML avant insertion. Si un rendu riche est nécessaire, assainir avec une bibliothèque dédiée (DOMPurify) et une liste blanche. Ajouter une politique de sécurité du contenu (CSP) et valider les entrées côté serveur.
+
+\paragraph{Résultat attendu après correction.} La charge est affichée comme texte brut ; aucune boîte de dialogue ne s'ouvre et aucun script n'est exécuté. \statutARealiser
+
+\subsection{Synthèse des résultats}
+
+\begin{table}[H]
+\centering\scriptsize\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{2.1cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Vulnérabilité} & \textbf{Impact principal} & \textbf{Gravité} & \textbf{Correction} \\
+\midrule
+VULN-01 & IDOR / BOLA documents & Lecture et atteinte aux documents de tous les comptes & Élevée & Contrôle de propriété \\
+VULN-02 & Escalade verticale & Accès aux fonctions d'administration par un USER & Élevée & \texttt{hasRole("ADMIN")} \\
+VULN-03 & Mass assignment & Création d'un compte ADMIN sans authentification & Critique & DTO sans rôle, rôle forcé \\
+VULN-04 & Injection SQL & Extraction et manipulation de données PostgreSQL & Critique & Requête paramétrée \\
+VULN-05 & XSS stockée & Exécution de script dans le navigateur des victimes & Élevée & Encodage de sortie, CSP \\
+\bottomrule
+\end{tabularx}
+\caption{Synthèse des vulnérabilités confirmées et corrections proposées.}
+\label{tab:resultats}
+\end{table}
+
+%% ---------------------------------------------------------------
+\section{Corrections proposées}
+
+Les corrections ci-dessous ciblent directement les cinq vulnérabilités confirmées. Elles ne sont pas encore appliquées dans la version auditée ; chaque correction est accompagnée du test qui permettra de vérifier son efficacité.
+
+\subsection{Contrôle d'accès au niveau des objets}
+
+Le contrôle doit être effectué côté serveur, dans la couche service, à partir de l'identité authentifiée. Une requête portant sur un document doit être filtrée par propriétaire (ou autorisée explicitement pour un administrateur). Exemple de principe :
+
+\begin{lstlisting}[language=Java]
+Document doc = documentRepository.findByIdAndOwnerUsername(id, authentication.getName())
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+\end{lstlisting}
+
+La même règle s'applique à la liste des documents, à la modification et à la suppression. Répondre 404 pour un objet non détenu limite aussi l'énumération des identifiants.
+
+\subsection{Contrôle de rôle sur l'administration}
+
+La règle de rôle doit être déclarée au niveau de la chaîne de sécurité et répétée sur le contrôleur :
+
+\begin{lstlisting}[language=Java]
+.requestMatchers("/api/admin/**").hasRole("ADMIN")
+// et sur le controleur
+@PreAuthorize("hasRole('ADMIN')")
+\end{lstlisting}
+
+Les routes non explicitement autorisées doivent être refusées par défaut. Un test d'intégration doit vérifier qu'un jeton \texttt{USER} reçoit HTTP 403 et qu'un jeton \texttt{ADMIN} reçoit HTTP 200.
+
+\subsection{Suppression du mass assignment}
+
+Le contrat d'inscription ne doit exposer que les champs autorisés. Le rôle est décidé par le serveur :
+
+\begin{lstlisting}[language=Java]
+public record RegisterRequest(String username, String email, String password) {}
+// dans le controleur
+user.setRole(Role.USER);
+\end{lstlisting}
+
+Si la gestion des rôles par un administrateur est nécessaire, elle doit passer par un endpoint dédié, protégé par le rôle \texttt{ADMIN}. Un test doit confirmer qu'un champ \texttt{role} envoyé par le client est ignoré ou rejeté.
+
+\subsection{Requête paramétrée pour la recherche}
+
+La requête native avec paramètre nommé supprime la possibilité d'injection :
+
+\begin{lstlisting}[language=Java]
+@Query(value = "SELECT * FROM documents WHERE title ILIKE CONCAT('%', :q, '%') "
+             + "OR content ILIKE CONCAT('%', :q, '%')", nativeQuery = true)
+List<Document> search(@Param("q") String q);
+\end{lstlisting}
+
+Le paramètre doit également être validé (longueur maximale, caractères acceptés) et la base doit être interrogée avec un utilisateur aux privilèges minimaux.
+
+\subsection{Encodage des sorties et CSP}
+
+Le rendu des documents doit utiliser des API sûres :
+
+\begin{lstlisting}[language=Java]
+titleEl.textContent = doc.title;
+contentEl.textContent = doc.content;
+\end{lstlisting}
+
+Si le contenu doit rester du HTML, il faut l'assainir avec une bibliothèque éprouvée et une liste blanche stricte. Une en-tête \texttt{Content-Security-Policy} restrictif vient en défense complémentaire.
+
+\subsection{Mesures de vérification}
+
+\begin{table}[H]
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Correction} & \textbf{Test de validation} & \textbf{Résultat attendu} \\
+\midrule
+VULN-01 & Contrôle de propriété & Alice appelle \texttt{GET /api/documents/3} puis \texttt{/4} & HTTP 403 ou 404 \\
+VULN-02 & Rôle ADMIN exigé & Alice appelle \texttt{GET /api/admin/users} & HTTP 403 \\
+VULN-03 & DTO sans rôle & Inscription avec \texttt{"role":"ADMIN"} & Rôle \texttt{USER} ou HTTP 400 \\
+VULN-04 & Requête paramétrée & sqlmap sur \texttt{search?q=} & Aucune injection détectée \\
+VULN-05 & Encodage des sorties & Document avec titre \texttt{<img onerror=...>} & Texte affiché, aucun script exécuté \\
+\bottomrule
+\end{tabularx}
+\caption{Tests de validation à exécuter après implémentation des corrections.}
+\end{table}
+
+%% ---------------------------------------------------------------
+\section{Matrice de conformité ASVS}
+
+Les exigences ci-dessous sont issues de l'OWASP ASVS 4.0.3. Chaque exigence est rattachée aux vulnérabilités confirmées et à la preuve correspondante. L'état est « non conforme » pour la version auditée.
+
+\begin{table}[H]
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.25cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.65cm}@{}}
+\toprule
+\textbf{ASVS} & \textbf{Exigence (résumé)} & \textbf{Test réalisé} & \textbf{Résultat} & \textbf{Référence} \\
+\midrule
+4.1.1 & Règles de contrôle d'accès appliquées dans une couche de service de confiance. & Rejeu des requêtes documents et admin avec le jeton d'Alice. & Non conforme & VULN-01, 02 \\
+4.1.2 & Les attributs utilisateur utilisés par le contrôle d'accès ne sont pas manipulables par l'utilisateur. & Inscription avec le champ \texttt{role} imposé à \texttt{ADMIN}. & Non conforme & VULN-03 ; capture 6 \\
+4.1.3 & Principe du moindre privilège : accès uniquement aux fonctions et ressources autorisées. & Alice (USER) appelle \texttt{/api/admin/users}. & Non conforme & VULN-02 ; capture 5 \\
+4.2.1 & Protection contre les IDOR sur la création, la lecture, la mise à jour et la suppression. & Lecture des documents 3 (Bob) et 4 (admin) avec le jeton d'Alice. & Non conforme & VULN-01 ; captures 3, 4 \\
+5.1.2 & Protection contre les attaques d'affectation massive de paramètres. & Champ \texttt{role} accepté dans le corps d'inscription. & Non conforme & VULN-03 ; capture 6 \\
+5.1.3 & Validation positive (liste blanche) de toutes les entrées. & Paramètre \texttt{q} non validé ; rôle non validé. & Non conforme & VULN-03, 04 \\
+5.1.4 & Données structurées typées et validées contre un schéma (caractères, format). & Absence de schéma strict pour \texttt{RegisterRequest} et \texttt{q}. & Non conforme & VULN-03, 04 \\
+5.3.3 & Échappement contextuel des sorties contre les XSS réfléchies, stockées et DOM. & Titre contenant \texttt{<img onerror=...>} exécuté à l'affichage. & Non conforme & VULN-05 ; capture 8 \\
+5.3.4 & Requêtes de base de données paramétrées ou protégées contre l'injection. & sqlmap identifie le paramètre \texttt{q} comme injectable. & Non conforme & VULN-04 ; capture 7 \\
+14.4.3 & En-tête \texttt{Content-Security-Policy} présent pour limiter l'impact des XSS. & Revue des en-têtes de réponse et exécution du script. & Non conforme & VULN-05 \\
+\bottomrule
+\end{tabularx}
+\caption{Extrait de la matrice de conformité ASVS 4.0.3 pour les cinq vulnérabilités.}
+\label{tab:asvs}
+\end{table}
+
+%% ---------------------------------------------------------------
+\section{Plan de remédiation et validation}
+
+\subsection{Démarche de sécurisation}
+
+\begin{enumerate}
+  \item \textbf{Implémenter} les cinq corrections au niveau du code (contrôle de propriété, rôle admin, DTO d'inscription, requête paramétrée, encodage des sorties).
+  \item \textbf{Ajouter des tests automatisés} couvrant chaque scénario : accès croisé à un document, accès admin par un USER, rôle imposé à l'inscription, caractères SQL dans la recherche, rendu d'un titre HTML.
+  \item \textbf{Rejouer les cinq scénarios d'audit} avec Burp Suite et sqlmap dans les mêmes conditions.
+  \item \textbf{Consigner les captures « après »} et mettre à jour la matrice de validation et la matrice ASVS.
+  \item \textbf{Vérifier l'absence de régression} : les fonctionnalités légitimes (CRUD de ses propres documents, administration par l'admin, recherche normale) doivent continuer à fonctionner.
+\end{enumerate}
+
+\subsection{Matrice de validation avant / après}
+
+\begin{table}[H]
+\centering\scriptsize\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.7cm}@{}}
+\toprule
+\textbf{Test} & \textbf{Avant correction (observé)} & \textbf{Après correction (attendu)} & \textbf{Statut} \\
+\midrule
+IDOR / BOLA & Alice lit les documents 3 et 4 (HTTP 200). & HTTP 403 ou 404 pour les documents non détenus. & À réaliser \\
+Accès administrateur & Alice (USER) obtient la liste des comptes (HTTP 200). & HTTP 403 pour Alice ; HTTP 200 pour l'admin. & À réaliser \\
+Mass assignment & Inscription avec \texttt{role=ADMIN} acceptée (HTTP 201). & Rôle \texttt{USER} imposé ou requête rejetée. & À réaliser \\
+Injection SQL & sqlmap confirme l'injection sur \texttt{q} (4 techniques, PostgreSQL). & Aucune injection ; \texttt{q} traité comme littéral. & À réaliser \\
+XSS stockée & \texttt{alert(document.domain)} exécuté à l'affichage. & Charge affichée en texte, aucun script exécuté. & À réaliser \\
+\bottomrule
+\end{tabularx}
+\caption{Comparaison avant / après sécurisation. La colonne « après » doit être confirmée par de nouveaux tests.}
+\label{tab:avantapres}
+\end{table}
+
+\subsection{Risques résiduels à contrôler}
+
+Après correction, les vérifications devront porter sur les points suivants : oubli d'un endpoint de modification ou de suppression dans le contrôle de propriété, possibilité pour un administrateur légitime d'accéder à des documents sans traçabilité, contournement de l'encodage par un autre chemin de rendu (par exemple une page d'administration affichant les noms de comptes), et régression de la recherche après paramétrage de la requête. Ces points seront couverts par les tests de non-régression et par une seconde passe d'audit.
+
+%% ---------------------------------------------------------------
+\section{Conclusion}
+
+SecureDocs remplit le périmètre fonctionnel demandé : inscription, authentification JWT, rôles \texttt{USER} et \texttt{ADMIN}, CRUD de documents rattachés à leur propriétaire, administration des comptes, interface minimale, documentation OpenAPI et déploiement Docker Compose. La version initiale volontairement vulnérable a permis de conduire un audit concret et de confirmer cinq vulnérabilités représentatives des risques majeurs du sujet : contrôle d'accès horizontal (IDOR/BOLA), contrôle d'accès vertical, affectation massive, injection SQL et XSS stockée.
+
+Les preuves recueillies avec Burp Suite et sqlmap sont directes et reproductibles. Les corrections proposées sont ciblées et vérifiables ; la prochaine étape consiste à les implémenter, à rejouer les mêmes scénarios et à compléter la matrice de validation et la matrice ASVS avec les résultats « après ». La démarche illustre un principe central de la sécurité applicative : la protection doit être appliquée systématiquement au niveau serveur, sur chaque objet et chaque entrée, et pas seulement sur le chemin nominal.
+
+
+\clearpage
+\appendix
+
+\chapter{Commandes de reproduction}
+
+Les commandes ci-dessous supposent l'application démarrée localement et adaptée à l'adresse de la cible (\texttt{BASE}). Le jeton d'Alice est récupéré par l'API.
+
+\begin{lstlisting}[language=bash]
+BASE=http://localhost:8081
+
+# Jeton d'Alice
+TOKEN=$(curl -s -X POST $BASE/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"alice","password":"Password123!"}' \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+
+# VULN-01 : lecture du document de Bob (id 3)
+curl -i $BASE/api/documents/3 -H "Authorization: Bearer $TOKEN"
+
+# VULN-02 : endpoint d'administration avec un compte USER
+curl -i $BASE/api/admin/users -H "Authorization: Bearer $TOKEN"
+
+# VULN-03 : inscription avec role ADMIN
+curl -i -X POST $BASE/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"eve","password":"x","email":"e@e.test","role":"ADMIN"}'
+
+# VULN-04 : confirmation de l'injection SQL
+sqlmap -u "$BASE/api/documents/search?q=test" \
+  -H "Authorization: Bearer $TOKEN" --batch --level=1 --risk=1
+\end{lstlisting}
+
+\chapter{Registre des preuves}
+
+\begin{table}[H]
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Capture} & \textbf{Fichier} & \textbf{Contenu et exploitation} \\
+\midrule
+Capture 1 & \texttt{screenshots/1.png} & Interface de connexion SecureDocs et poste Burp Suite. \\
+Capture 2 & \texttt{screenshots/2.png} & Requête de login d'Alice et réponse avec jeton JWT. \\
+Capture 3 & \texttt{screenshots/3.png} & VULN-01 : Alice lit le document 3 de Bob. \\
+Capture 4 & \texttt{screenshots/4.png} & VULN-01 : Alice lit le document 4 de l'administrateur. \\
+Capture 5 & \texttt{screenshots/5.png} & VULN-02 : Alice (USER) obtient la liste des comptes. \\
+Capture 6 & \texttt{screenshots/6.png} & VULN-03 : inscription d'\texttt{eve} avec le rôle \texttt{ADMIN}. \\
+Capture 7 & \texttt{screenshots/7.png} & VULN-04 : sqlmap confirme l'injection SQL sur \texttt{q}. \\
+Capture 8 & \texttt{screenshots/8.png} & VULN-05 : exécution de \texttt{alert(document.domain)} par XSS stockée. \\
+\bottomrule
+\end{tabularx}
+\caption{Registre des captures d'écran utilisées dans le rapport.}
+\end{table}
+
+\begin{keybox}[title=Déclaration sur les preuves]
+Toutes les captures et sorties présentées dans ce rapport proviennent des tests réalisés sur l'environnement local du groupe, avec des comptes et des documents fictifs. Les éléments marqués « à réaliser » ne sont pas encore mesurés et ne doivent pas être lus comme des résultats acquis. Aucun secret réel n'est publié.
+\end{keybox}
+
+\end{document}

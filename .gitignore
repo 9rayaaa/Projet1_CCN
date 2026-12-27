@@ -1,6 +1,6 @@
 .hypothesis/
 .schemathesis/
-presentation/node_modules/
+presentation/node_modules
 presentation/dist/
 presentation/.slidev/
 rapport/build/

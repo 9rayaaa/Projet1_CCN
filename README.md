@@ -248,3 +248,23 @@ docker compose up --build -d
 - **App exits at startup**: wait for PostgreSQL to become healthy (`docker compose ps`), then check `docker compose logs app`.
 - **Swagger returns 403**: make sure you use the host port actually published by Docker (`APP_PORT`, default `8081`).
 - **Changed seed data does not appear**: the seeder only runs when the `users` table is empty; use `docker compose down -v`.
+
+## Rapport d'audit et présentation
+
+Le dépôt contient également les livrables de la phase d'audit :
+
+- **Rapport d'audit (PDF)** : [`rapport/rapport.pdf`](rapport/rapport.pdf) — source LaTeX dans [`rapport/rapport.tex`](rapport/rapport.tex), compilation avec `bash rapport/compile.sh`.
+- **Présentation de soutenance (Slidev)** : [`presentation/slides.md`](presentation/slides.md) — export PDF dans [`presentation/exports/SecureDocs-Presentation.pdf`](presentation/exports/SecureDocs-Presentation.pdf).
+- **Captures d'écran de l'audit** : [`screenshots/`](screenshots/), également copiées dans `rapport/assets/` et `presentation/public/evidence/`.
+
+Pour lancer la présentation localement :
+
+```bash
+cd presentation
+npm install
+npm run dev
+```
+
+Pour régénérer l'export PDF : `npm run export` (nécessite Chromium/Playwright). Le rapport se recompile avec `bash rapport/compile.sh` (TeX Live avec `pdflatex`).
+
+Les cinq vulnérabilités confirmées sont : IDOR/BOLA sur les documents, escalade verticale vers l'administration, mass assignment du rôle `ADMIN`, injection SQL dans la recherche et XSS stockée. Les corrections proposées sont décrites dans le rapport ; elles ne sont pas encore appliquées dans cette version.

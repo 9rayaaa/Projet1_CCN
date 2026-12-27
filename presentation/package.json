@@ -1,0 +1,20 @@
+{
+  "name": "securedocs-presentation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "slidev build slides.md --out dist",
+    "preview": "node scripts/preview.mjs",
+    "export": "node scripts/export.mjs"
+  },
+  "dependencies": {
+    "@slidev/cli": "53.1.0",
+    "@slidev/theme-default": "0.25.0",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "playwright-chromium": "1.65.1"
+  }
+}
