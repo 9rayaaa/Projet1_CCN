@@ -4,11 +4,11 @@ title: SecureDocs · Audit offensif et sécurisation
 titleTemplate: '%s'
 info: |
   Projet 1 — Sécurité des applications — ENSET Mohammedia.
-  Audit offensif et sécurisation de SecureDocs, application de gestion de documents confidentiels.
+  Audit offensif de SecureDocs : IDOR, escalade de privilèges, mass assignment, injection SQL et XSS stockée.
   Présentation Slidev en français.
 author: Abdellatif Machnaoui & Belagraa Zakariyae
 favicon: /favicon.svg
-duration: 10min
+duration: 6min
 lang: fr
 colorSchema: light
 aspectRatio: 16/9
@@ -31,7 +31,7 @@ defaults:
   </div>
   <p class="eyebrow cover-event">Projet 1 · Sécurité des applications</p>
   <h1 class="cover-title">SecureDocs</h1>
-  <p class="cover-vision">Audit offensif et sécurisation d'une application de gestion de documents confidentiels.</p>
+  <p class="cover-vision">Cinq vulnérabilités : description, exploitation et mitigation.</p>
   <div class="cover-team">
     <span class="team-name">ENSET Mohammedia</span>
     <span>Abdellatif Machnaoui &amp; Belagraa Zakariyae</span>
@@ -40,241 +40,15 @@ defaults:
 
 <!--
 ## Objectif
-Présenter le projet SecureDocs et annoncer la démarche : développement d'une application volontairement vulnérable, audit offensif, puis corrections proposées.
+Présenter le périmètre : cinq vulnérabilités confirmées sur l'application SecureDocs.
 
-## Durée conseillée — 25 s
-- Se présenter, nommer le module et le projet.
-- Annoncer la question centrale : l'application fonctionne, mais que se passe-t-il quand on attaque ses contrôles d'accès et ses entrées ?
-- Ne pas détailler les cinq vulnérabilités dès la couverture.
-
-## Transition
-« Commençons par le contexte et le périmètre. »
+## Durée conseillée — 20 s
+- Annoncer les cinq vulnérabilités étudiées : IDOR/BOLA, escalade verticale, mass assignment, injection SQL et XSS stockée.
+- Pour chacune : description, exploitation avec preuve, mitigation proposée.
 -->
 
 ---
-title: Contexte et objectif
----
-
-<section class="context-slide">
-  <p class="eyebrow">Contexte et objectif</p>
-  <h1>Une application simple,<br /><span class="blue">cinq failles à prouver.</span></h1>
-  <blockquote class="context-quote">« Chaque utilisateur gère ses documents confidentiels ; l'administrateur gère les comptes. »</blockquote>
-  <div class="context-grid">
-    <div class="context-item accent">
-      <strong>L'application</strong>
-      <p>Spring Boot 3.4, Spring Security, JWT, PostgreSQL 16, API REST documentée par OpenAPI et interface HTML/CSS/JS minimale.</p>
-    </div>
-    <div class="context-item">
-      <strong>Le périmètre</strong>
-      <p>Environnement local uniquement, données fictives, trois comptes de démonstration : <code>alice</code>, <code>bob</code> et <code>admin</code>.</p>
-    </div>
-    <div class="context-item">
-      <strong>L'objectif</strong>
-      <p>Version v1.0 volontairement vulnérable : confirmer cinq scénarios, documenter les preuves, l'impact et les corrections proposées.</p>
-    </div>
-  </div>
-</section>
-
-<!--
-## Objectif
-Poser le cadre : une application fonctionnelle mais volontairement non durcie, sur laquelle on va démontrer cinq vulnérabilités.
-
-## Durée conseillée — 30 s
-- Rappeler les fonctionnalités : inscription, connexion JWT, rôles USER et ADMIN, CRUD de documents, administration.
-- Insister sur le périmètre strictement local et les données fictives.
-- Annoncer que les corrections ne sont pas encore appliquées : ce rendu est la phase d'audit.
-
-## Transition
-« Voici comment l'application est architecturée. »
--->
-
----
-title: Architecture
----
-
-<section class="arch-slide">
-  <div class="arch-heading">
-    <p class="eyebrow">Architecture</p>
-    <span class="editorial-note">Docker Compose · données fictives · local uniquement</span>
-  </div>
-  <h1>Un flux simple, trois zones de confiance.</h1>
-  <div class="arch-diagram">
-    <div class="arch-col client">
-      <div class="arch-col-title">Poste d'audit · Kali</div>
-      <div class="arch-box"><strong>Navigateur</strong>Interface HTML / CSS / JS</div>
-      <div class="arch-box accent"><strong>Burp Suite</strong>Proxy HTTP · Repeater</div>
-      <div class="arch-box"><strong>sqlmap</strong>Confirmation de l'injection SQL</div>
-    </div>
-    <div class="arch-link">
-      <div class="line"></div>
-      <span>HTTP :8081<br />JSON · JWT</span>
-    </div>
-    <div class="arch-app">
-      <div class="arch-app-head">
-        <strong>Application SecureDocs — Spring Boot 3.4</strong>
-        <span>conteneur app · port 8080 → 8081</span>
-      </div>
-      <div class="arch-box accent" style="margin-top: 8px">
-        <strong>Spring Security · JwtAuthFilter</strong>
-        Authentification par jeton Bearer JWT
-      </div>
-      <div class="arch-down"></div>
-      <div class="arch-controllers">
-        <div class="arch-box compact"><strong>Auth</strong><code>/api/auth</code><br />register · login</div>
-        <div class="arch-box compact"><strong>Document</strong><code>/api/documents</code><br />CRUD · recherche</div>
-        <div class="arch-box compact"><strong>Admin</strong><code>/api/admin</code><br />users</div>
-      </div>
-      <div class="arch-down"></div>
-      <div class="arch-box">
-        <strong>Repositories Spring Data JPA · Hibernate</strong>
-        Accès aux entités User et Document
-      </div>
-    </div>
-    <div class="arch-link">
-      <div class="line"></div>
-      <span>JDBC<br />:5432</span>
-    </div>
-    <div class="arch-col db">
-      <div class="arch-col-title">Base de données</div>
-      <div class="arch-box accent" style="flex: 1">
-        <strong>PostgreSQL 16</strong>
-        Conteneur db<br /><br />
-        users<br />
-        documents<br />
-        <span style="font-size: 11.5px">owner_id → users.id</span>
-      </div>
-    </div>
-  </div>
-  <div class="arch-legend">
-    <span><span class="dot"></span><strong>Frontière HTTP</strong> — entrées JSON, paramètres, jeton</span>
-    <span><span class="dot"></span><strong>Frontière données</strong> — requêtes SQL</span>
-    <span><span class="dot"></span><strong>Interface</strong> — rendu des documents</span>
-  </div>
-</section>
-
-<!--
-## Objectif
-Montrer une architecture volontairement simple et identifier les points où les contrôles de sécurité doivent s'appliquer.
-
-## Durée conseillée — 45 s
-- Décrire le flux : navigateur et outils d'audit → API REST → PostgreSQL.
-- Nommer les trois contrôleurs : AuthController, DocumentController, AdminController.
-- Insister sur les deux frontières : la requête HTTP entrante (à valider et autoriser) et la sortie vers l'interface (à encoder).
-- Ne pas détailler les faiblesses ici : elles arrivent dans les diapositives suivantes.
-
-## Transition
-« Avant de chercher les failles, posons les menaces. »
--->
-
----
-title: Modélisation des menaces
----
-
-<section class="threat-slide">
-  <p class="eyebrow">Modélisation des menaces · STRIDE</p>
-  <h1>Cinq scénarios, une même surface : l'API.</h1>
-  <div class="threat-grid">
-    <div class="threat-card hot">
-      <strong>Usurpation</strong>
-      <p>Un compte non administrateur atteint les fonctions d'administration ; un rôle <code>ADMIN</code> est auto-attribué à l'inscription.</p>
-    </div>
-    <div class="threat-card hot">
-      <strong>Altération</strong>
-      <p>Un utilisateur modifie ou supprime le document d'un autre compte ; une requête SQL est détournée par le paramètre de recherche.</p>
-    </div>
-    <div class="threat-card hot">
-      <strong>Divulgation</strong>
-      <p>Lecture de documents d'autres comptes, extraction de données PostgreSQL, exécution de script chez la victime.</p>
-    </div>
-    <div class="threat-card hot">
-      <strong>Élévation de privilèges</strong>
-      <p>Création d'un compte <code>ADMIN</code> sans authentification, puis accès aux endpoints réservés.</p>
-    </div>
-    <div class="threat-card">
-      <strong>Déni de service</strong>
-      <p>Requêtes SQL coûteuses déclenchées via le paramètre de recherche (fonctions temporelles).</p>
-    </div>
-    <div class="threat-card">
-      <strong>Traçabilité</strong>
-      <p>Non évaluée dans ce premier périmètre : les cinq scénarios retenus portent sur le contrôle d'accès et les entrées.</p>
-    </div>
-  </div>
-  <div class="threat-bottom">
-    <strong>Actifs sensibles</strong>
-    <span>Documents confidentiels</span>
-    <span>· Comptes et rôles</span>
-    <span>· Jetons JWT</span>
-    <span>· Fonctions d'administration</span>
-  </div>
-</section>
-
-<!--
-## Objectif
-Montrer que les cinq vulnérabilités ne sont pas des accidents isolés mais des menaces identifiées sur des actifs précis.
-
-## Durée conseillée — 40 s
-- Parcourir STRIDE sans lire chaque carte mot à mot.
-- Relier chaque menace aux cinq scénarios prioritaires : IDOR, escalade verticale, mass assignment, injection SQL, XSS stockée.
-- Préciser que la traçabilité n'est pas évaluée dans ce périmètre.
-- Les actifs sensibles sont les documents, les comptes, les jetons et les fonctions d'administration.
-
-## Transition
-« Voici la démarche et les outils utilisés pour confirmer ces scénarios. »
--->
-
----
-title: Démarche d'audit
----
-
-<section class="audit-slide">
-  <p class="eyebrow">Démarche d'audit</p>
-  <h1>Boîte grise, outils standards,<br /><span class="blue">preuves reproductibles.</span></h1>
-  <div class="audit-steps">
-    <div class="audit-step">
-      <div class="audit-num">1</div>
-      <strong>Lire le code et les flux</strong>
-      <p>Contrôleurs, règles Spring Security, modèle de données, endpoints et rôles attendus.</p>
-    </div>
-    <div class="audit-step">
-      <div class="audit-num">2</div>
-      <strong>Intercepter et rejouer</strong>
-      <p>Burp Suite : HTTP history, Repeater, modification du jeton, de l'URL et du corps JSON.</p>
-    </div>
-    <div class="audit-step">
-      <div class="audit-num">3</div>
-      <strong>Confirmer et qualifier</strong>
-      <p>sqlmap pour l'injection SQL, navigateur pour la XSS, puis gravité, impact et correction proposée.</p>
-    </div>
-  </div>
-  <div class="audit-scope">
-    <strong>Scénarios testés</strong>
-    <span class="scope-chip">IDOR / BOLA</span>
-    <span class="scope-chip">Escalade verticale</span>
-    <span class="scope-chip">Mass assignment</span>
-    <span class="scope-chip">Injection SQL</span>
-    <span class="scope-chip">XSS stockée</span>
-  </div>
-  <p class="audit-limit">
-    <strong>Périmètre :</strong> application locale, comptes et documents fictifs. ZAP, Semgrep et Schemathesis ne sont pas exécutés dans cette phase ; aucune correction n'est encore appliquée.
-  </p>
-</section>
-
-<!--
-## Objectif
-Expliquer une méthodologie simple et reproductible, sans surcharger l'audience d'outils.
-
-## Durée conseillée — 35 s
-- Approche boîte grise : le code est connu, mais chaque faille est confirmée par une requête réelle.
-- Burp Suite sert à intercepter et rejouer les requêtes authentifiées avec le jeton d'Alice.
-- sqlmap confirme l'injection SQL détectée dans le paramètre de recherche.
-- Rappeler le périmètre : cinq scénarios, environnement local, aucune correction encore appliquée.
-
-## Transition
-« Premier scénario : Alice lit les documents des autres. »
--->
-
----
-title: VULN-01 — IDOR / BOLA
+title: IDOR / BOLA
 ---
 
 <section class="finding-slide">
@@ -288,12 +62,12 @@ title: VULN-01 — IDOR / BOLA
   <h1>Alice lit les documents de Bob et de l'administrateur.</h1>
   <div class="finding-grid">
     <div class="finding-left">
-      <h2>Constat</h2>
-      <p>Le document est chargé par son identifiant sans vérifier son propriétaire. Avec le jeton d'Alice, <code>GET /api/documents/3</code> renvoie le document de Bob et <code>GET /api/documents/4</code> celui de l'admin.</p>
-      <h2>Impact</h2>
-      <p>Lecture de tous les documents. Le code montre que la modification et la suppression ne vérifient pas davantage la propriété.</p>
-      <h2>Correction proposée</h2>
-      <p>Filtrer par propriétaire dans la couche service et renvoyer 404 ou 403 pour un document non détenu.</p>
+      <h2>Description</h2>
+      <p>Le document est chargé par son identifiant sans vérifier son propriétaire. Tout utilisateur authentifié peut lire, modifier ou supprimer le document d'un autre compte.</p>
+      <h2>Exploitation</h2>
+      <p>Jeton d'Alice (<code>USER</code>) dans Burp Repeater : <code>GET /api/documents/3</code> renvoie le document de Bob, <code>GET /api/documents/4</code> celui de l'admin, avec un HTTP 200.</p>
+      <h2>Mitigation</h2>
+      <p>Vérifier la propriété dans la couche service à partir de l'identité authentifiée, retourner 404 ou 403 pour un document non détenu et réserver l'accès admin à une règle explicite.</p>
     </div>
     <div class="finding-right">
       <figure class="finding-figure">
@@ -305,21 +79,18 @@ title: VULN-01 — IDOR / BOLA
 </section>
 
 <!--
-## Objectif
-Démontrer l'IDOR/BOLA à partir de la capture Burp et expliquer la correction attendue.
+## Description
+Le contrôleur charge le document par son identifiant sans contrôle de propriétaire (IDOR/BOLA).
 
-## Durée conseillée — 50 s
-- Montrer la requête GET /api/documents/3 et la réponse 200 avec le document de Bob.
-- Mentionner la capture 4 dans le rapport : le document 4 appartient à l'administrateur et reste accessible avec le jeton d'Alice.
-- Expliquer que l'identifiant est contrôlé par le client, mais que la vérification de propriété doit être faite côté serveur.
-- Correction : requête filtrée par propriétaire et réponse 403 ou 404 sinon.
+## Exploitation
+Avec le jeton d'Alice, GET /api/documents/3 renvoie le document de Bob et GET /api/documents/4 celui de l'administrateur (captures 3 et 4).
 
-## Transition
-« Deuxième scénario : Alice atteint les fonctions d'administration. »
+## Mitigation
+Filtrer par propriétaire dans la couche service et renvoyer 404 ou 403 pour un objet non détenu.
 -->
 
 ---
-title: VULN-02 — Escalade verticale
+title: Escalade de privilèges
 ---
 
 <section class="finding-slide">
@@ -333,12 +104,12 @@ title: VULN-02 — Escalade verticale
   <h1>Alice accède aux fonctions d'administration.</h1>
   <div class="finding-grid">
     <div class="finding-left">
-      <h2>Constat</h2>
-      <p>Les routes <code>/api/admin/**</code> exigent seulement d'être authentifié. Avec son jeton <code>USER</code>, Alice obtient la liste complète des comptes.</p>
-      <h2>Impact</h2>
-      <p>Divulgation des comptes et rupture de la séparation des rôles. Le préfixe admin expose aussi la suppression de comptes.</p>
-      <h2>Correction proposée</h2>
-      <p>Exiger <code>hasRole("ADMIN")</code> dans la chaîne de sécurité et <code>@PreAuthorize</code> sur les contrôleurs.</p>
+      <h2>Description</h2>
+      <p>Les routes <code>/api/admin/**</code> exigent seulement d'être authentifié, sans vérifier le rôle. Un compte <code>USER</code> peut lister, consulter ou supprimer les comptes.</p>
+      <h2>Exploitation</h2>
+      <p>Avec le jeton d'Alice (<code>USER</code>), <code>GET /api/admin/users</code> dans Burp Repeater renvoie HTTP 200 et la liste complète des comptes, y compris celui de l'administrateur.</p>
+      <h2>Mitigation</h2>
+      <p>Exiger le rôle <code>ADMIN</code> dans la chaîne de sécurité et sur les contrôleurs : <code>hasRole("ADMIN")</code> et <code>@PreAuthorize("hasRole('ADMIN')")</code>, avec refus par défaut.</p>
     </div>
     <div class="finding-right">
       <figure class="finding-figure">
@@ -350,21 +121,18 @@ title: VULN-02 — Escalade verticale
 </section>
 
 <!--
-## Objectif
-Montrer qu'une authentification valide ne suffit pas : il faut aussi vérifier la fonction autorisée.
+## Description
+Les endpoints d'administration ne vérifient pas le rôle : l'authentification suffit.
 
-## Durée conseillée — 45 s
-- Requête GET /api/admin/users avec le jeton d'Alice.
-- Réponse 200 et liste des comptes : Alice est USER, pas ADMIN.
-- Expliquer BFLA (Broken Function Level Authorization) et l'escalade verticale.
-- Correction : hasRole("ADMIN") au niveau de la chaîne de filtres et @PreAuthorize sur les contrôleurs.
+## Exploitation
+Avec le jeton d'Alice (USER), GET /api/admin/users renvoie HTTP 200 et la liste de tous les comptes (capture 5).
 
-## Transition
-« Le scénario suivant est plus direct encore : il crée un compte administrateur. »
+## Mitigation
+hasRole("ADMIN") dans la chaîne de sécurité, @PreAuthorize sur les contrôleurs et refus par défaut.
 -->
 
 ---
-title: VULN-03 — Mass assignment
+title: Mass assignment
 ---
 
 <section class="finding-slide">
@@ -378,13 +146,13 @@ title: VULN-03 — Mass assignment
   <h1>Un visiteur se crée un compte administrateur.</h1>
   <div class="finding-grid">
     <div class="finding-left">
-      <h2>Constat</h2>
-      <p>L'inscription accepte un champ <code>role</code> et l'applique au compte créé. Un visiteur non authentifié obtient un rôle <code>ADMIN</code>.</p>
-      <div class="finding-payload">POST /api/auth/register<br />{"username":"eve","password":"x","email":"e@e.test","role":"ADMIN"}</div>
-      <h2>Impact</h2>
-      <p>Contournement complet du modèle de rôles, sans aucun privilège préalable.</p>
-      <h2>Correction proposée</h2>
-      <p>DTO sans champ rôle, rôle <code>USER</code> fixé côté serveur.</p>
+      <h2>Description</h2>
+      <p>L'inscription accepte un champ <code>role</code> et l'applique au compte créé. Le rôle est choisi par le client au lieu d'être imposé par le serveur.</p>
+      <h2>Exploitation</h2>
+      <p><code>POST /api/auth/register</code> sans jeton, avec un champ <code>"role":"ADMIN"</code>, renvoie HTTP 201 et crée le compte <code>eve</code> avec le rôle administrateur.</p>
+      <div class="finding-payload">{"username":"eve","password":"x","email":"e@e.test","role":"ADMIN"}</div>
+      <h2>Mitigation</h2>
+      <p>DTO d'inscription sans champ rôle, rôle <code>USER</code> fixé côté serveur et validation stricte des entrées.</p>
     </div>
     <div class="finding-right">
       <figure class="finding-figure">
@@ -396,21 +164,18 @@ title: VULN-03 — Mass assignment
 </section>
 
 <!--
-## Objectif
-Démontrer qu'un champ non prévu dans le formulaire légitime suffit à obtenir les privilèges d'administration.
+## Description
+Le corps de la requête d'inscription accepte un champ role qui est appliqué au compte.
 
-## Durée conseillée — 45 s
-- Montrer le corps JSON envoyé dans Repeater avec "role":"ADMIN".
-- Réponse 201 : le compte eve est créé avec le rôle ADMIN.
-- Insister sur le fait que l'attaquant n'a aucun compte ni jeton au départ.
-- Correction : le DTO d'inscription ne doit pas contenir le rôle ; le serveur force Role.USER.
+## Exploitation
+Un visiteur sans jeton envoie "role":"ADMIN" dans POST /api/auth/register et obtient HTTP 201 avec un compte administrateur (capture 6).
 
-## Transition
-« Après les contrôles d'accès, passons aux entrées : la recherche de documents. »
+## Mitigation
+Supprimer le rôle du DTO d'inscription, forcer Role.USER côté serveur et valider les entrées.
 -->
 
 ---
-title: VULN-04 — Injection SQL
+title: Injection SQL
 ---
 
 <section class="finding-slide">
@@ -424,13 +189,13 @@ title: VULN-04 — Injection SQL
   <h1>La recherche transforme une entrée en requête.</h1>
   <div class="finding-grid">
     <div class="finding-left">
-      <h2>Constat</h2>
-      <p>Le paramètre <code>q</code> est concaténé dans une requête SQL native. sqlmap confirme l'injection sur PostgreSQL.</p>
-      <div class="finding-payload">"SELECT * FROM documents WHERE title LIKE '%" + q + "%' OR content LIKE '%" + q + "%'"</div>
-      <h2>Impact</h2>
-      <p>Lecture et manipulation de données arbitraires : booléen à l'aveugle, erreurs, requêtes empilées et temporelles.</p>
-      <h2>Correction proposée</h2>
-      <p>Requête paramétrée (<code>:q</code>) via Spring Data JPA, sans concaténation.</p>
+      <h2>Description</h2>
+      <p>Le paramètre <code>q</code> est concaténé dans une requête SQL native. Une valeur forgée modifie la structure de la requête de recherche.</p>
+      <h2>Exploitation</h2>
+      <p>sqlmap sur <code>GET /api/documents/search?q=test</code> avec le jeton d'Alice identifie <code>q</code> comme injectable sur PostgreSQL : booléen, erreur, requêtes empilées et temporel (34 requêtes HTTP).</p>
+      <div class="finding-payload">title LIKE '%" + q + "%' OR content LIKE '%" + q + "%'</div>
+      <h2>Mitigation</h2>
+      <p>Requête paramétrée avec <code>:q</code> via Spring Data JPA, validation positive du paramètre et privilèges minimaux pour la base.</p>
     </div>
     <div class="finding-right">
       <figure class="finding-figure">
@@ -442,21 +207,18 @@ title: VULN-04 — Injection SQL
 </section>
 
 <!--
-## Objectif
-Montrer que la recherche, fonctionnalité anodine, permet d'extraire des données de toute la base.
+## Description
+La valeur de q est concaténée dans une requête SQL native (LIKE).
 
-## Durée conseillée — 50 s
-- Montrer la construction SQL par concaténation dans DocumentController.
-- Lire la sortie sqlmap : paramètre q, SGBD PostgreSQL, techniques booléenne, erreur, requêtes empilées, temporelle.
-- Expliquer l'impact : accès à toutes les données, pas seulement aux documents d'Alice.
-- Correction : requête paramétrée avec :q et validation du paramètre.
+## Exploitation
+sqlmap confirme l'injection sur PostgreSQL avec quatre techniques et 34 requêtes HTTP (capture 7).
 
-## Transition
-« Dernier scénario : le contenu d'un document s'exécute dans le navigateur. »
+## Mitigation
+Requête paramétrée (:q) avec Spring Data JPA, validation du paramètre et compte base à privilèges minimaux.
 -->
 
 ---
-title: VULN-05 — XSS stockée
+title: XSS stockée
 ---
 
 <section class="finding-slide">
@@ -470,13 +232,13 @@ title: VULN-05 — XSS stockée
   <h1>Un titre de document exécute du JavaScript.</h1>
   <div class="finding-grid">
     <div class="finding-left">
-      <h2>Constat</h2>
-      <p>Le titre et le contenu sont insérés dans le DOM via <code>innerHTML</code>. Un titre contenant un gestionnaire d'événement s'exécute à l'affichage de la liste.</p>
+      <h2>Description</h2>
+      <p>Le titre et le contenu sont insérés dans le DOM via <code>innerHTML</code> sans encodage. Toute balise HTML enregistrée est interprétée à l'affichage.</p>
+      <h2>Exploitation</h2>
+      <p>Un document est créé avec un titre piégé, puis la liste est ouverte : le gestionnaire <code>onerror</code> exécute <code>alert(document.domain)</code> dans le navigateur.</p>
       <div class="finding-payload">&lt;img src=x onerror=alert(document.domain)&gt;</div>
-      <h2>Impact</h2>
-      <p>Script arbitraire dans le navigateur de chaque victime : lecture de données, actions via l'API, vol de session.</p>
-      <h2>Correction proposée</h2>
-      <p><code>textContent</code> ou échappement contextuel, assainissement si HTML requis, puis CSP.</p>
+      <h2>Mitigation</h2>
+      <p>Utiliser <code>textContent</code> ou un échappement contextuel, assainir avec DOMPurify si du HTML est requis, puis ajouter une politique CSP.</p>
     </div>
     <div class="finding-right">
       <figure class="finding-figure">
@@ -488,247 +250,30 @@ title: VULN-05 — XSS stockée
 </section>
 
 <!--
-## Objectif
-Démontrer la XSS stockée et son caractère persistant.
+## Description
+Le titre et le contenu sont rendus avec innerHTML sans encodage.
 
-## Durée conseillée — 45 s
-- Décrire la charge : une balise img avec un gestionnaire onerror dans le titre.
-- La charge est enregistrée en base ; elle s'exécute chez chaque utilisateur qui affiche la liste.
-- Montrer la capture : la boîte de dialogue affiche le domaine de l'application.
-- Impact : exécution de script dans l'origine, au nom de la victime.
-- Correction : textContent ou échappement, DOMPurify si HTML nécessaire, CSP.
+## Exploitation
+Un titre contenant <img src=x onerror=alert(document.domain)> déclenche la boîte de dialogue à l'affichage de la liste (capture 8).
 
-## Transition
-« Récapitulons les cinq résultats. »
+## Mitigation
+textContent ou échappement contextuel, assainissement DOMPurify si nécessaire, puis CSP.
 -->
 
 ---
-title: Synthèse
----
-
-<section class="synthesis-slide">
-  <p class="eyebrow">Synthèse</p>
-  <h1>Cinq vulnérabilités, une même cause : la confiance dans l'entrée.</h1>
-  <table>
-    <thead>
-      <tr>
-        <th style="width: 95px">ID</th>
-        <th>Vulnérabilité</th>
-        <th style="width: 165px">Catégorie OWASP</th>
-        <th style="width: 110px">Gravité</th>
-        <th style="width: 100px">Preuve</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><strong>VULN-01</strong></td>
-        <td>IDOR / BOLA sur les documents</td>
-        <td>API1:2023 · A01</td>
-        <td><span class="chip high">Élevée</span></td>
-        <td>Captures 3–4</td>
-      </tr>
-      <tr>
-        <td><strong>VULN-02</strong></td>
-        <td>Escalade verticale vers l'administration</td>
-        <td>API5:2023 · A01</td>
-        <td><span class="chip high">Élevée</span></td>
-        <td>Capture 5</td>
-      </tr>
-      <tr>
-        <td><strong>VULN-03</strong></td>
-        <td>Mass assignment du rôle <code>ADMIN</code></td>
-        <td>API6:2023 · A01</td>
-        <td><span class="chip critical">Critique</span></td>
-        <td>Capture 6</td>
-      </tr>
-      <tr>
-        <td><strong>VULN-04</strong></td>
-        <td>Injection SQL dans la recherche</td>
-        <td>A03 · API8:2023</td>
-        <td><span class="chip critical">Critique</span></td>
-        <td>Capture 7</td>
-      </tr>
-      <tr>
-        <td><strong>VULN-05</strong></td>
-        <td>XSS stockée dans l'interface</td>
-        <td>A03</td>
-        <td><span class="chip high">Élevée</span></td>
-        <td>Capture 8</td>
-      </tr>
-    </tbody>
-  </table>
-  <p class="table-note">
-    <strong>Chaîne la plus directe :</strong> VULN-03 crée un compte ADMIN sans authentification ; VULN-02 donne accès aux fonctions d'administration ; VULN-01 expose les documents de tous les comptes.
-  </p>
-</section>
-
-<!--
-## Objectif
-Donner une vue d'ensemble des cinq résultats et souligner la combinaison des vulnérabilités.
-
-## Durée conseillée — 40 s
-- Lire les cinq lignes rapidement.
-- Insister sur VULN-03 et VULN-04, de gravité critique.
-- Montrer la chaîne : mass assignment → compte admin → accès admin ; IDOR → documents de tous.
-- Préciser qu'aucune correction n'est encore implémentée.
-
-## Transition
-« Face à ces écarts, voici la lecture ASVS. »
--->
-
----
-title: Matrice ASVS
----
-
-<section class="asvs-slide">
-  <p class="eyebrow">Conformité · OWASP ASVS 4.0.3</p>
-  <h1>Dix exigences évaluées, dix écarts.</h1>
-  <table>
-    <thead>
-      <tr>
-        <th style="width: 70px">ASVS</th>
-        <th>Exigence (résumé)</th>
-        <th style="width: 150px">Résultat</th>
-        <th style="width: 120px">Référence</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>4.1.1</td><td>Contrôle d'accès appliqué dans une couche de service de confiance</td><td><span class="chip critical">Non conforme</span></td><td>VULN-01, 02</td></tr>
-      <tr><td>4.1.2</td><td>Attributs de contrôle d'accès non manipulables par l'utilisateur</td><td><span class="chip critical">Non conforme</span></td><td>VULN-03</td></tr>
-      <tr><td>4.1.3</td><td>Principe du moindre privilège</td><td><span class="chip critical">Non conforme</span></td><td>VULN-02</td></tr>
-      <tr><td>4.2.1</td><td>Protection contre les IDOR sur les opérations CRUD</td><td><span class="chip critical">Non conforme</span></td><td>VULN-01</td></tr>
-      <tr><td>5.1.2</td><td>Protection contre les attaques d'affectation massive</td><td><span class="chip critical">Non conforme</span></td><td>VULN-03</td></tr>
-      <tr><td>5.1.3</td><td>Validation positive de toutes les entrées</td><td><span class="chip critical">Non conforme</span></td><td>VULN-03, 04</td></tr>
-      <tr><td>5.1.4</td><td>Données structurées typées et validées contre un schéma</td><td><span class="chip critical">Non conforme</span></td><td>VULN-03, 04</td></tr>
-      <tr><td>5.3.3</td><td>Échappement contextuel des sorties contre les XSS</td><td><span class="chip critical">Non conforme</span></td><td>VULN-05</td></tr>
-      <tr><td>5.3.4</td><td>Requêtes SQL paramétrées</td><td><span class="chip critical">Non conforme</span></td><td>VULN-04</td></tr>
-      <tr><td>14.4.3</td><td>En-tête Content-Security-Policy présent</td><td><span class="chip critical">Non conforme</span></td><td>VULN-05</td></tr>
-    </tbody>
-  </table>
-  <p class="table-note">Matrice complète et preuves associées dans le rapport, section 7.</p>
-</section>
-
-<!--
-## Objectif
-Relier chaque vulnérabilité à des exigences vérifiables de l'OWASP ASVS.
-
-## Durée conseillée — 40 s
-- Ne pas lire les dix lignes : donner les familles : contrôle d'accès (4.1.x, 4.2.1), validation et affectation massive (5.1.x), injection et XSS (5.3.x), en-tête CSP (14.4.3).
-- Toutes les exigences évaluées sont non conformes dans la version auditée.
-- La matrice complète figure dans le rapport.
-
-## Transition
-« Voici les corrections proposées pour chaque écart. »
--->
-
----
-title: Corrections proposées
----
-
-<section class="fixes-slide">
-  <p class="eyebrow">Corrections proposées</p>
-  <h1>Cinq corrections ciblées, vérifiables.</h1>
-  <div class="fix-grid">
-    <div class="fix-card">
-      <div class="fix-head"><span class="fix-num">01</span><strong>Contrôle de propriété</strong></div>
-      <p>Filtrer chaque accès par propriétaire dans la couche service.</p>
-      <div class="fix-code">findByIdAndOwnerUsername(id, user) → 404 si absent</div>
-    </div>
-    <div class="fix-card">
-      <div class="fix-head"><span class="fix-num">02</span><strong>Rôle admin exigé</strong></div>
-      <p>Déclarer la règle dans la chaîne de sécurité et sur le contrôleur.</p>
-      <div class="fix-code">.requestMatchers("/api/admin/**").hasRole("ADMIN")<br />@PreAuthorize("hasRole('ADMIN')")</div>
-    </div>
-    <div class="fix-card">
-      <div class="fix-head"><span class="fix-num">03</span><strong>DTO sans rôle</strong></div>
-      <p>Le client ne choisit jamais son rôle ; le serveur impose USER.</p>
-      <div class="fix-code">RegisterRequest(username, email, password)<br />user.setRole(Role.USER)</div>
-    </div>
-    <div class="fix-card">
-      <div class="fix-head"><span class="fix-num">04</span><strong>Recherche paramétrée</strong></div>
-      <p>Supprimer la concaténation SQL et lier le paramètre.</p>
-      <div class="fix-code">WHERE title ILIKE CONCAT('%', :q, '%')</div>
-    </div>
-    <div class="fix-card wide">
-      <div class="fix-head"><span class="fix-num">05</span><strong>Encodage des sorties</strong></div>
-      <p>Construire le DOM avec <code>textContent</code>, assainir si du HTML est nécessaire, puis ajouter une CSP.</p>
-      <div class="fix-code">titleEl.textContent = doc.title;&nbsp;&nbsp;contentEl.textContent = doc.content;</div>
-    </div>
-  </div>
-  <p class="fix-note">Aucune correction n'est encore appliquée : chaque mesure est associée à un test de validation dans le rapport.</p>
-</section>
-
-<!--
-## Objectif
-Montrer que chaque vulnérabilité a une correction précise et peu coûteuse.
-
-## Durée conseillée — 50 s
-- Contrôle de propriété : la requête est filtrée par propriétaire, sinon 404/403.
-- Rôle admin : hasRole("ADMIN") et @PreAuthorize, refus par défaut.
-- Mass assignment : DTO sans rôle, rôle forcé à USER.
-- Injection SQL : requête paramétrée avec :q.
-- XSS : textContent, assainissement si nécessaire, CSP.
-- Ces corrections ne sont pas encore appliquées ; chacune est testable avec le scénario correspondant.
-
-## Transition
-« Ce qu'il reste à faire pour valider la sécurisation. »
--->
-
----
-title: Conclusion
----
-
-<section class="next-slide">
-  <p class="eyebrow">Conclusion et prochaines étapes</p>
-  <h1>Corriger, rejouer, comparer.</h1>
-  <div class="next-steps">
-    <div class="next-step">
-      <span class="fix-num">01</span>
-      <strong>Implémenter</strong>
-      <p>Appliquer les cinq corrections dans le code et ajouter des tests automatisés pour chaque scénario.</p>
-    </div>
-    <div class="next-step">
-      <span class="fix-num">02</span>
-      <strong>Rejouer</strong>
-      <p>Relancer les mêmes requêtes Burp Suite et sqlmap, puis capturer les réponses « après ».</p>
-    </div>
-    <div class="next-step">
-      <span class="fix-num">03</span>
-      <strong>Comparer</strong>
-      <p>Mettre à jour le tableau avant/après et la matrice ASVS, puis vérifier l'absence de régression.</p>
-    </div>
-  </div>
-  <p class="closing-statement">Objectif : 0 vulnérabilité confirmée sur les 5 scénarios.</p>
-</section>
-
-<!--
-## Objectif
-Terminer sur une feuille de route claire et vérifiable.
-
-## Durée conseillée — 30 s
-- L'audit est terminé : cinq vulnérabilités sont confirmées et documentées.
-- La phase suivante est l'implémentation des corrections, puis le rejeu exact des cinq scénarios.
-- La comparaison avant/après et la mise à jour ASVS constituent la preuve de la sécurisation.
-
-## Transition
-« Merci de votre attention ; nous sommes prêts pour vos questions. »
--->
-
----
-title: Questions
+title: Merci
 ---
 
 <section class="questions-slide">
   <p class="eyebrow">Projet 1 · Sécurité des applications</p>
-  <h1>Questions</h1>
+  <h1>Merci</h1>
   <p>Abdellatif Machnaoui &amp; Belagraa Zakariyae — ENSET Mohammedia</p>
 </section>
 
 <!--
 ## Objectif
-Ouvrir la discussion.
+Clore la présentation et ouvrir les questions.
 
 ## Durée conseillée — variable
-- Répondre en priorité sur les cinq vulnérabilités démontrées, les preuves et les corrections proposées.
-- Rappeler si nécessaire les limites : tests locaux, données fictives, corrections non encore implémentées.
+- Reprendre si besoin les cinq couples description / exploitation / mitigation.
 -->

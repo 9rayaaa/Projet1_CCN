@@ -65,10 +65,10 @@ html, body, #app { font-family: var(--font-sans); }
 .folio-divider { color: var(--blue); padding: 0 9px; }
 
 /* ---------- Couverture ---------- */
-.cover-brand { position: absolute; top: 8px; right: 0; display: flex; align-items: center; gap: 18px; }
-.cover-brand img { display: block; height: 70px; width: auto; }
+.cover-brand { position: absolute; top: -6px; right: 0; display: flex; align-items: center; gap: 18px; }
+.cover-brand img { display: block; height: 150px; width: auto; }
 .keynote .cover-event { letter-spacing: 0.1em; text-transform: uppercase; font-size: 14px; margin-top: 28px; }
-.keynote h1.cover-title { font-size: 116px; line-height: 0.99; font-weight: 600; letter-spacing: -0.065em; margin-top: 72px; }
+.keynote h1.cover-title { font-size: 116px; line-height: 0.99; font-weight: 600; letter-spacing: -0.065em; margin-top: 96px; }
 .keynote .cover-vision { margin-top: 24px; max-width: 850px; color: var(--secondary); font-size: 27px; line-height: 1.32; letter-spacing: -0.02em; }
 .cover-team { position: absolute; right: 0; bottom: 10px; min-width: 380px; display: flex; flex-direction: column; gap: 7px; border-top: 2px solid var(--blue); padding-top: 16px; font-size: 18px; color: var(--secondary); }
 .team-name { font-size: 22px; color: var(--ink); font-weight: 600; letter-spacing: -0.02em; }
@@ -146,13 +146,13 @@ html, body, #app { font-family: var(--font-sans); }
 .chip.critical { background: #fee2e2; border-color: #fca5a5; color: var(--red); }
 .chip.ok { background: #ecfdf5; border-color: #a7f3d0; color: #166534; }
 .finding-slide h1 { font-size: 36px; line-height: 1.14; letter-spacing: -0.035em; margin-top: 12px; max-width: 1120px; }
-.finding-grid { display: grid; grid-template-columns: 318px 1fr; gap: 28px; margin-top: 18px; align-items: start; }
-.finding-left h2 { font-size: 17px; font-weight: 650; letter-spacing: 0; color: var(--ink); margin-bottom: 4px; }
-.finding-left h2:not(:first-child) { margin-top: 12px; }
-.finding-left p { font-size: 14.5px; line-height: 1.45; color: var(--secondary); }
+.finding-grid { display: grid; grid-template-columns: 350px 1fr; gap: 26px; margin-top: 18px; align-items: start; }
+.finding-left h2 { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); margin-bottom: 3px; }
+.finding-left h2:not(:first-child) { margin-top: 13px; }
+.finding-left p { font-size: 14.5px; line-height: 1.44; color: var(--secondary); }
 .finding-left p strong { color: var(--ink); font-weight: 650; }
 .finding-left code, .finding-caption code { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12.5px; color: var(--blue); }
-.finding-payload { margin-top: 10px; border-left: 2px solid var(--sky); padding: 4px 0 4px 10px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11.5px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.finding-payload { margin-top: 7px; border-left: 2px solid var(--sky); padding: 3px 0 3px 9px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
 .finding-figure { margin: 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: #fff; }
 .finding-figure img { display: block; width: 100%; height: auto; max-height: 402px; object-fit: contain; object-position: top left; }
 .finding-caption { margin-top: 6px; font-size: 12px; line-height: 1.35; color: var(--secondary); }
