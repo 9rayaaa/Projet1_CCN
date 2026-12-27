@@ -1,6 +1,8 @@
 spring:
   application:
     name: securedocs
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/securedocs}
     username: ${SPRING_DATASOURCE_USERNAME:securedocs}
@@ -8,32 +10,36 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     open-in-view: false
-    properties:
-      hibernate:
-        format_sql: true
   jackson:
+    deserialization:
+      fail-on-unknown-properties: true
     serialization:
       indent-output: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:securedocs-local-dev-secret-key-change-me-2026-0123456789}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:8081,http://127.0.0.1:8081}
 
 server:
   port: 8080
   error:
-    include-message: always
-    include-stacktrace: always
-    include-binding-errors: always
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
 
 management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: "health,info"
   endpoint:
     health:
-      show-details: always
-    env:
-      show-values: always
+      show-details: never
 
 springdoc:
   swagger-ui:

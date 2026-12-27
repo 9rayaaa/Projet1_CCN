@@ -36,6 +36,9 @@ public class AuthController {
                 || request.password() == null || request.password().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "username and password are required");
         }
+        if (request.username().length() > 50) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "username is too long");
+        }
         if (userRepository.findByUsername(request.username()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already exists");
         }
@@ -44,12 +47,7 @@ public class AuthController {
         user.setUsername(request.username());
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setEmail(request.email());
-
-        Role role = Role.USER;
-        if (request.role() != null && !request.role().isBlank()) {
-            role = Role.valueOf(request.role().toUpperCase());
-        }
-        user.setRole(role);
+        user.setRole(Role.USER);
 
         userRepository.save(user);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -58,10 +56,11 @@ public class AuthController {
 
     @PostMapping("/login")
     public AuthResponse login(@RequestBody LoginRequest request) {
-        User user = userRepository.findByUsername(request.username())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        if (request.password() == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid password");
+        User user = request.username() == null ? null
+                : userRepository.findByUsername(request.username()).orElse(null);
+        if (user == null || request.password() == null
+                || !passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         }
         return new AuthResponse(jwtService.generateToken(user), user);
     }

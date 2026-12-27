@@ -3,6 +3,25 @@ let token = localStorage.getItem('token');
 let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
 let docsCache = [];
 
+const byId = id => document.getElementById(id);
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) {
+        node.className = className;
+    }
+    if (text !== undefined) {
+        node.textContent = text;
+    }
+    return node;
+}
+
+function clear(node) {
+    while (node.firstChild) {
+        node.removeChild(node.firstChild);
+    }
+}
+
 async function api(path, options = {}) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     if (token) {
@@ -24,75 +43,74 @@ async function api(path, options = {}) {
 }
 
 function showLogin() {
-    document.getElementById('login-form').classList.remove('hidden');
-    document.getElementById('register-form').classList.add('hidden');
-    document.getElementById('tab-login').classList.add('active');
-    document.getElementById('tab-register').classList.remove('active');
-    document.getElementById('auth-error').textContent = '';
+    byId('login-form').classList.remove('hidden');
+    byId('register-form').classList.add('hidden');
+    byId('tab-login').classList.add('active');
+    byId('tab-register').classList.remove('active');
+    byId('auth-error').textContent = '';
 }
 
 function showRegister() {
-    document.getElementById('login-form').classList.add('hidden');
-    document.getElementById('register-form').classList.remove('hidden');
-    document.getElementById('tab-register').classList.add('active');
-    document.getElementById('tab-login').classList.remove('active');
-    document.getElementById('auth-error').textContent = '';
+    byId('login-form').classList.add('hidden');
+    byId('register-form').classList.remove('hidden');
+    byId('tab-register').classList.add('active');
+    byId('tab-login').classList.remove('active');
+    byId('auth-error').textContent = '';
 }
 
-document.getElementById('login-form').addEventListener('submit', async (event) => {
+function saveSession(data) {
+    token = data.token;
+    currentUser = data.user;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(currentUser));
+    enterApp();
+}
+
+byId('login-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const errEl = document.getElementById('auth-error');
-    errEl.textContent = '';
+    byId('auth-error').textContent = '';
     try {
         const data = await api('/auth/login', {
             method: 'POST',
             body: JSON.stringify({
-                username: document.getElementById('login-username').value,
-                password: document.getElementById('login-password').value
+                username: byId('login-username').value,
+                password: byId('login-password').value
             })
         });
-        token = data.token;
-        currentUser = data.user;
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(currentUser));
-        enterApp();
+        saveSession(data);
     } catch (e) {
-        errEl.textContent = e.message;
+        byId('auth-error').textContent = e.message;
     }
 });
 
-document.getElementById('register-form').addEventListener('submit', async (event) => {
+byId('register-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const errEl = document.getElementById('auth-error');
-    errEl.textContent = '';
+    byId('auth-error').textContent = '';
     try {
         const data = await api('/auth/register', {
             method: 'POST',
             body: JSON.stringify({
-                username: document.getElementById('reg-username').value,
-                email: document.getElementById('reg-email').value,
-                password: document.getElementById('reg-password').value
+                username: byId('reg-username').value,
+                email: byId('reg-email').value,
+                password: byId('reg-password').value
             })
         });
-        token = data.token;
-        currentUser = data.user;
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(currentUser));
-        enterApp();
+        saveSession(data);
     } catch (e) {
-        errEl.textContent = e.message;
+        byId('auth-error').textContent = e.message;
     }
 });
 
 function enterApp() {
-    document.getElementById('auth-view').classList.add('hidden');
-    document.getElementById('app-view').classList.remove('hidden');
-    document.getElementById('who').textContent = `${currentUser.username} (${currentUser.role})`;
+    byId('auth-view').classList.add('hidden');
+    byId('app-view').classList.remove('hidden');
+    byId('who').textContent = `${currentUser.username} (${currentUser.role})`;
     if (currentUser.role === 'ADMIN') {
-        document.getElementById('admin-panel').classList.remove('hidden');
+        byId('admin-panel').classList.remove('hidden');
         loadUsers();
     } else {
-        document.getElementById('admin-panel').classList.add('hidden');
+        byId('admin-panel').classList.add('hidden');
+        clear(byId('users'));
     }
     resetDocForm();
     loadDocs();
@@ -101,11 +119,19 @@ function enterApp() {
 function logout() {
     token = null;
     currentUser = null;
+    docsCache = [];
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    document.getElementById('app-view').classList.add('hidden');
-    document.getElementById('auth-view').classList.remove('hidden');
+    byId('app-view').classList.add('hidden');
+    byId('auth-view').classList.remove('hidden');
+    clear(byId('docs'));
     showLogin();
+}
+
+function renderMessage(containerId, message, isError = false) {
+    const container = byId(containerId);
+    clear(container);
+    container.appendChild(el('p', isError ? 'error' : 'hint', message));
 }
 
 async function loadDocs() {
@@ -113,64 +139,76 @@ async function loadDocs() {
         const docs = await api('/documents');
         renderDocs(docs);
     } catch (e) {
-        document.getElementById('docs').innerHTML = `<p class="error">${e.message}</p>`;
+        renderMessage('docs', e.message, true);
     }
 }
 
 async function searchDocs() {
-    const q = document.getElementById('search-input').value;
+    const q = byId('search-input').value;
     try {
         const docs = await api('/documents/search?q=' + encodeURIComponent(q));
         renderDocs(docs);
     } catch (e) {
-        document.getElementById('docs').innerHTML = `<p class="error">${e.message}</p>`;
+        renderMessage('docs', e.message, true);
     }
 }
 
 function renderDocs(docs) {
     docsCache = docs;
-    const container = document.getElementById('docs');
+    const container = byId('docs');
+    clear(container);
     if (!docs.length) {
-        container.innerHTML = '<p class="hint">No documents found.</p>';
+        container.appendChild(el('p', 'hint', 'No documents found.'));
         return;
     }
-    container.innerHTML = docs.map(d => `
-        <div class="doc">
-            <h3>${d.title}</h3>
-            <p>${d.content}</p>
-            <small>Owner: ${d.owner ? d.owner.username : 'unknown'} - Document #${d.id} - Updated: ${d.updatedAt}</small>
-            <div class="actions">
-                <button class="secondary" onclick="editDoc(${d.id})">Edit</button>
-                <button class="danger" onclick="deleteDoc(${d.id})">Delete</button>
-            </div>
-        </div>
-    `).join('');
+    for (const d of docs) {
+        const card = el('div', 'doc');
+        card.appendChild(el('h3', '', d.title || ''));
+        card.appendChild(el('p', '', d.content || ''));
+
+        const ownerName = d.owner ? d.owner.username : 'unknown';
+        card.appendChild(el('small', '', `Owner: ${ownerName} - Document #${d.id} - Updated: ${d.updatedAt}`));
+
+        const actions = el('div', 'actions');
+        const editButton = el('button', 'secondary', 'Edit');
+        editButton.type = 'button';
+        editButton.addEventListener('click', () => editDoc(d.id));
+        const deleteButton = el('button', 'danger', 'Delete');
+        deleteButton.type = 'button';
+        deleteButton.addEventListener('click', () => deleteDoc(d.id));
+        actions.appendChild(editButton);
+        actions.appendChild(deleteButton);
+        card.appendChild(actions);
+        container.appendChild(card);
+    }
 }
 
 function editDoc(id) {
     const doc = docsCache.find(d => d.id === id);
-    if (!doc) return;
-    document.getElementById('doc-id').value = doc.id;
-    document.getElementById('doc-title').value = doc.title;
-    document.getElementById('doc-content').value = doc.content;
-    document.getElementById('doc-form-title').textContent = 'Edit document #' + doc.id;
-    document.getElementById('doc-submit').textContent = 'Update document';
+    if (!doc) {
+        return;
+    }
+    byId('doc-id').value = doc.id;
+    byId('doc-title').value = doc.title || '';
+    byId('doc-content').value = doc.content || '';
+    byId('doc-form-title').textContent = 'Edit document #' + doc.id;
+    byId('doc-submit').textContent = 'Update document';
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function resetDocForm() {
-    document.getElementById('doc-form').reset();
-    document.getElementById('doc-id').value = '';
-    document.getElementById('doc-form-title').textContent = 'New document';
-    document.getElementById('doc-submit').textContent = 'Create document';
+    byId('doc-form').reset();
+    byId('doc-id').value = '';
+    byId('doc-form-title').textContent = 'New document';
+    byId('doc-submit').textContent = 'Create document';
 }
 
-document.getElementById('doc-form').addEventListener('submit', async (event) => {
+byId('doc-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const id = document.getElementById('doc-id').value;
+    const id = byId('doc-id').value;
     const payload = {
-        title: document.getElementById('doc-title').value,
-        content: document.getElementById('doc-content').value
+        title: byId('doc-title').value,
+        content: byId('doc-content').value
     };
     try {
         if (id) {
@@ -186,7 +224,9 @@ document.getElementById('doc-form').addEventListener('submit', async (event) => 
 });
 
 async function deleteDoc(id) {
-    if (!confirm('Delete document #' + id + '?')) return;
+    if (!confirm('Delete document #' + id + '?')) {
+        return;
+    }
     try {
         await api('/documents/' + id, { method: 'DELETE' });
         loadDocs();
@@ -198,28 +238,45 @@ async function deleteDoc(id) {
 async function loadUsers() {
     try {
         const users = await api('/admin/users');
-        document.getElementById('users').innerHTML = `
-            <table>
-                <thead>
-                    <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Password hash</th></tr>
-                </thead>
-                <tbody>
-                    ${users.map(u => `
-                        <tr>
-                            <td>${u.id}</td>
-                            <td>${u.username}</td>
-                            <td>${u.email}</td>
-                            <td>${u.role}</td>
-                            <td>${u.password}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
+        const container = byId('users');
+        clear(container);
+        const table = el('table');
+        const thead = el('thead');
+        const headerRow = el('tr');
+        for (const label of ['ID', 'Username', 'Email', 'Role']) {
+            headerRow.appendChild(el('th', '', label));
+        }
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+
+        const tbody = el('tbody');
+        for (const u of users) {
+            const row = el('tr');
+            row.appendChild(el('td', '', String(u.id)));
+            row.appendChild(el('td', '', u.username || ''));
+            row.appendChild(el('td', '', u.email || ''));
+            row.appendChild(el('td', '', u.role || ''));
+            tbody.appendChild(row);
+        }
+        table.appendChild(tbody);
+        container.appendChild(table);
     } catch (e) {
-        document.getElementById('users').innerHTML = `<p class="error">${e.message}</p>`;
+        renderMessage('users', e.message, true);
     }
 }
+
+byId('tab-login').addEventListener('click', showLogin);
+byId('tab-register').addEventListener('click', showRegister);
+byId('logout-btn').addEventListener('click', logout);
+byId('doc-cancel').addEventListener('click', resetDocForm);
+byId('search-btn').addEventListener('click', searchDocs);
+byId('reset-search-btn').addEventListener('click', loadDocs);
+byId('search-input').addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        searchDocs();
+    }
+});
 
 if (token && currentUser) {
     enterApp();

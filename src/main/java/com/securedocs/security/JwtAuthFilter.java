@@ -33,13 +33,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
             Map<String, Object> claims = jwtService.parse(token);
-            if (claims != null && claims.get("sub") != null) {
+            if (claims != null) {
                 String username = claims.get("sub").toString();
                 userRepository.findByUsername(username).ifPresent(user -> {
-                    String role = claims.get("role") != null ? claims.get("role").toString() : user.getRole().name();
-                    List<SimpleGrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+                    List<SimpleGrantedAuthority> authorities =
+                            List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
                     UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(username, null, authorities);
+                            new UsernamePasswordAuthenticationToken(user.getUsername(), null, authorities);
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 });
             }

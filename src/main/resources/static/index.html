@@ -11,8 +11,8 @@
     <h1>SecureDocs</h1>
     <p class="subtitle">Confidential document management</p>
     <div class="tabs">
-        <button id="tab-login" class="tab active" onclick="showLogin()">Login</button>
-        <button id="tab-register" class="tab" onclick="showRegister()">Register</button>
+        <button id="tab-login" class="tab active" type="button">Login</button>
+        <button id="tab-register" class="tab" type="button">Register</button>
     </div>
     <form id="login-form">
         <input id="login-username" placeholder="Username" autocomplete="username">
@@ -20,9 +20,9 @@
         <button type="submit">Sign in</button>
     </form>
     <form id="register-form" class="hidden">
-        <input id="reg-username" placeholder="Username">
-        <input id="reg-email" type="email" placeholder="Email">
-        <input id="reg-password" type="password" placeholder="Password">
+        <input id="reg-username" placeholder="Username" autocomplete="username">
+        <input id="reg-email" type="email" placeholder="Email" autocomplete="email">
+        <input id="reg-password" type="password" placeholder="Password" autocomplete="new-password">
         <button type="submit">Create account</button>
     </form>
     <p id="auth-error" class="error"></p>
@@ -34,7 +34,7 @@
         <h1>SecureDocs</h1>
         <div class="header-right">
             <span id="who"></span>
-            <button onclick="logout()">Logout</button>
+            <button id="logout-btn" type="button">Logout</button>
         </div>
     </header>
     <main>
@@ -46,7 +46,7 @@
                 <textarea id="doc-content" placeholder="Content" rows="4"></textarea>
                 <div class="form-actions">
                     <button type="submit" id="doc-submit">Create document</button>
-                    <button type="button" class="secondary" onclick="resetDocForm()">Cancel</button>
+                    <button type="button" class="secondary" id="doc-cancel">Cancel</button>
                 </div>
             </form>
         </section>
@@ -55,8 +55,8 @@
             <h2>Documents</h2>
             <div class="search-row">
                 <input id="search-input" placeholder="Search documents...">
-                <button onclick="searchDocs()">Search</button>
-                <button class="secondary" onclick="loadDocs()">Reset</button>
+                <button id="search-btn" type="button">Search</button>
+                <button class="secondary" id="reset-search-btn" type="button">Reset</button>
             </div>
             <div id="docs"></div>
         </section>
