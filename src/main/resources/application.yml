@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: securedocs
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/securedocs}
+    username: ${SPRING_DATASOURCE_USERNAME:securedocs}
+    password: ${SPRING_DATASOURCE_PASSWORD:securedocs}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  jackson:
+    serialization:
+      indent-output: true
+
+server:
+  port: 8080
+  error:
+    include-message: always
+    include-stacktrace: always
+    include-binding-errors: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+    env:
+      show-values: always
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

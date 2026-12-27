@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: securedocs-db
+    environment:
+      POSTGRES_DB: securedocs
+      POSTGRES_USER: securedocs
+      POSTGRES_PASSWORD: securedocs
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - securedocs_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securedocs -d securedocs"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: securedocs-app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/securedocs
+      SPRING_DATASOURCE_USERNAME: securedocs
+      SPRING_DATASOURCE_PASSWORD: securedocs
+    ports:
+      - "${APP_PORT:-8081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  securedocs_pgdata:
